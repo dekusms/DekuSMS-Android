@@ -1,10 +1,14 @@
 package java.com.afkanerd.deku.DefaultSMS
 
+import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils
+import com.afkanerd.deku.DefaultSMS.data.models.SecureConversation
+import com.afkanerd.deku.DefaultSMS.data.models.SecureConversationType
 import com.afkanerd.deku.DefaultSMS.extensions.toRaw32Bytes
+import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
 import junit.framework.TestCase.assertEquals
-import org.apache.commons.codec.binary.Base64
 import org.junit.Assert.assertArrayEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,6 +17,7 @@ import kotlin.random.Random
 
 @RunWith(AndroidJUnit4::class)
 class EncryptionTest {
+    val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
     fun isSameSecret() {
@@ -51,19 +56,26 @@ class EncryptionTest {
 
     @Test
     fun canHandshake() {
-        val initiationRequest = EncryptionUtils.Handshake.makeRequest()
+
+        val aliceAddress = Addresses.build(context, "+12345678790")
+        val bobAddress = Addresses.build(context, "+12345678791")
+
+        val initiationRequest = EncryptionUtils.Handshake.makeRequest(context, bobAddress)
 
         assertEquals(EncryptionUtils.Handshake.HANDSHAKE_REQ_SIZE, initiationRequest.request.size)
         assert(EncryptionUtils.Handshake.isIncomingRequest(initiationRequest.request))
 
-        val acceptInitiationRequest = EncryptionUtils.Handshake.acceptRequest(initiationRequest.request)
+        val acceptInitiationRequest = EncryptionUtils.Handshake.acceptRequest(
+            context,
+            aliceAddress,
+            initiationRequest.request
+        )
         assertArrayEquals(acceptInitiationRequest.sessionId, initiationRequest.sessionId)
         assertArrayEquals(acceptInitiationRequest.peerPublicKey, initiationRequest.publicKey)
 
         val ackResponse = EncryptionUtils.Handshake.makeAcknowledgementRequest(
-            acceptInitiationRequest.sessionId,
-            acceptInitiationRequest.peerPublicKey,
-            timestamp = initiationRequest.timestamp
+            context,
+            acceptInitiationRequest,
         )
 
         assertEquals(EncryptionUtils.Handshake.HANDSHAKE_ACK_SIZE, ackResponse.response.size)

@@ -3,10 +3,6 @@ package com.afkanerd.deku.DefaultSMS.data
 import android.content.Context
 import com.afkanerd.deku.Datastore
 import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils.Handshake.Companion.ADDITIONAL_DATA_EPHEMERAL_KEY
-import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils.Handshake.Companion.KEY_ALGORITHM
-import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils.Handshake.Companion.NONCE_SIZE_BYTES
-import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils.Handshake.Companion.OOB_INFO
-import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils.Handshake.Companion.TRANSFORMATION
 import com.afkanerd.deku.DefaultSMS.data.models.SecureConversation
 import com.afkanerd.deku.DefaultSMS.data.models.SecureConversationType
 import com.afkanerd.deku.DefaultSMS.extensions.isValidTimestampWithinHours
@@ -144,17 +140,14 @@ class EncryptionUtils {
             }
 
 
-            data class AcceptInitiationRequest(
-                val sessionId: ByteArray,
-                val peerPublicKey: ByteArray,
-                val timestamp: ByteArray,
-            )
-
+            /**
+             * Bob receives Alice's request
+             */
             fun acceptRequest(
                 context: Context,
                 address: Addresses,
                 data: ByteArray,
-            ) : AcceptInitiationRequest {
+            ) : SecureConversation {
                 val sessionId = data.take(16).toByteArray()
                 val timestamp = data.takeLast(8).toByteArray()
                 if (!timestamp.isValidTimestampWithinHours(MAX_VALID_HOURS)) {
@@ -162,29 +155,21 @@ class EncryptionUtils {
                 }
                 val peerPublicKey = data.copyOfRange(16, 16 + 32)
 
+
+                val sc = SecureConversation(
+                    type = SecureConversationType.ACKNOWLEDGE.value,
+                    sessionId = sessionId,
+                    address = address.getFullE164Address,
+                    timestamp = timestamp,
+                    privateKey = ByteArray(0),
+                    publicKey = ByteArray(0),
+                    peerPublicKey = peerPublicKey,
+                    isRequester = false
+                )
                 val database = Datastore.getDatastore(context)
-                database.secureConversationDao().insert(
-                    SecureConversation(
-                        type = SecureConversationType.ACKNOWLEDGE.value,
-                        sessionId = sessionId,
-                        address = address.getFullE164Address,
-                        timestamp = timestamp,
-                        privateKey = ByteArray(0),
-                        publicKey = ByteArray(0),
-                        peerPublicKey = peerPublicKey,
-                        isRequester = false
-                    )
-                )
+                database.secureConversationDao().insert(sc)
 
-                return AcceptInitiationRequest(
-                    sessionId,
-                    peerPublicKey,
-                    timestamp
-                )
-            }
-
-            fun isAckResponse(data: ByteArray): Boolean {
-                return data.size == HANDSHAKE_ACK_SIZE
+                return sc
             }
 
             data class AcknowledgementResponse(
@@ -193,6 +178,9 @@ class EncryptionUtils {
                 val response: ByteArray,
             )
 
+            /**
+             * Bob sends a response to Alice
+             */
             fun makeAcknowledgementRequest(
                 context: Context,
                 secureConversation: SecureConversation
@@ -230,28 +218,24 @@ class EncryptionUtils {
                 }
             }
 
+
+            fun isAckResponse(data: ByteArray): Boolean {
+                return data.size == HANDSHAKE_ACK_SIZE
+            }
+
             data class AcknowledgementRequest(
                 val sessionId: ByteArray,
                 val peerPublicKey: ByteArray,
             )
 
-            fun acceptAckRequest(
-                response: ByteArray,
-                secureConversation: SecureConversation
-            ) : AcknowledgementRequest{
+            /**
+             * Alice receives Bob's response
+             */
+            fun acceptAckRequest(response: ByteArray) : AcknowledgementRequest{
                 val sessionId = response.take(16).toByteArray()
 
                 val pc = 16 + 32
                 val peerPublicKey = response.copyOfRange(16, pc)
-
-                val encryptionUtils = EncryptionUtils()
-                val sharedSecret = encryptionUtils.computeX25519SharedSecret(
-                    keyPair = keypair.keyPair,
-                    requesterPublicKey = secureConversation.peerPublicKey,
-                    recipientPublicKey = keypair.keyPair.public.toRaw32Bytes(),
-                    peerPublicKey = secureConversation.peerPublicKey,
-                    saltData = secureConversation.timestamp
-                )
 
                 return AcknowledgementRequest(
                     sessionId = sessionId,
@@ -259,6 +243,9 @@ class EncryptionUtils {
                 )
             }
 
+            /**
+             * Both party do an OOB check
+             */
             fun generateOobVerification(
                 requesterPublicKey: ByteArray,
                 recipientPublicKey: ByteArray,
@@ -274,6 +261,14 @@ class EncryptionUtils {
                                 requesterAddress +
                                 recipientAddress
                     )
+            }
+
+            fun save(
+                context: Context,
+                secureConversation: SecureConversation
+            ) {
+                Datastore.getDatastore(context).secureConversationDao()
+                    .insert(secureConversation)
             }
         }
     }
