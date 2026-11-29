@@ -1,5 +1,6 @@
 package com.afkanerd.deku.DefaultSMS.data
 
+import android.R.attr.type
 import android.content.Context
 import com.afkanerd.deku.Datastore
 import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils.Handshake.Companion.ADDITIONAL_DATA_EPHEMERAL_KEY
@@ -85,17 +86,10 @@ class EncryptionUtils {
             const val MAX_VALID_HOURS = 3L
             const val ADDITIONAL_DATA_EPHEMERAL_KEY = "DekuSMS-X25519-CHACHAPOLY1305-HANDSHAKE-EPHEMERAL_KEY"
 
-            data class InitiationRequest(
-                val sessionId: ByteArray,
-                val publicKey: ByteArray,
-                val request: ByteArray,
-                val timestamp: ByteArray,
-            )
-
             fun makeRequest(
                 context: Context,
                 address: Addresses,
-            ) : InitiationRequest {
+            ) : Pair<SecureConversation, ByteArray> {
                 val sessionId = Uuid.random().toByteArray()
 
                 val timestamp = ByteBuffer.allocate(Long.SIZE_BYTES)
@@ -107,30 +101,21 @@ class EncryptionUtils {
                 val publicKey = keyPair.keyPair.public.toRaw32Bytes()
                 val request = sessionId + publicKey + timestamp
 
+                val sc = SecureConversation(
+                    type = SecureConversationType.REQUEST.value,
+                    sessionId = sessionId,
+                    address = address.getFullE164Address,
+                    timestamp = timestamp,
+                    privateKey = ByteArray(0),
+                    publicKey = publicKey,
+                    isRequester = true
+                )
                 keyPair.use { kp ->
                     val database = Datastore.getDatastore(context)
-                    database.secureConversationDao().insert(
-                        SecureConversation(
-                            type = SecureConversationType.REQUEST.value,
-                            sessionId = sessionId,
-                            address = address.getFullE164Address,
-                            timestamp = timestamp,
-                            privateKey = kp.keyPair.private.toRaw32Bytes(),
-                            publicKey = publicKey,
-                            isRequester = true
-                        )
-                    )
+                    database.secureConversationDao()
+                        .insert(sc.apply{ privateKey = kp.keyPair.private.toRaw32Bytes()} )
                 }
-                return InitiationRequest(
-                    sessionId,
-                    publicKey,
-                    request,
-                    timestamp
-                )
-            }
-
-            fun save() {
-
+                return Pair(sc, request)
             }
 
             fun isIncomingRequest(data: ByteArray) : Boolean{
@@ -155,7 +140,6 @@ class EncryptionUtils {
                 }
                 val peerPublicKey = data.copyOfRange(16, 16 + 32)
 
-
                 val sc = SecureConversation(
                     type = SecureConversationType.ACKNOWLEDGE.value,
                     sessionId = sessionId,
@@ -166,8 +150,9 @@ class EncryptionUtils {
                     peerPublicKey = peerPublicKey,
                     isRequester = false
                 )
-                val database = Datastore.getDatastore(context)
-                database.secureConversationDao().insert(sc)
+                Datastore.getDatastore(context)
+                    .secureConversationDao()
+                    .insert(sc)
 
                 return sc
             }
@@ -191,9 +176,9 @@ class EncryptionUtils {
 
                     val sharedSecret = encryptionUtils.computeX25519SharedSecret(
                         keyPair = keypair.keyPair,
-                        requesterPublicKey = secureConversation.peerPublicKey,
+                        requesterPublicKey = secureConversation.peerPublicKey!!,
                         recipientPublicKey = keypair.keyPair.public.toRaw32Bytes(),
-                        peerPublicKey = secureConversation.peerPublicKey,
+                        peerPublicKey = secureConversation.peerPublicKey!!,
                         saltData = secureConversation.timestamp
                     )
 
@@ -223,24 +208,43 @@ class EncryptionUtils {
                 return data.size == HANDSHAKE_ACK_SIZE
             }
 
-            data class AcknowledgementRequest(
-                val sessionId: ByteArray,
-                val peerPublicKey: ByteArray,
-            )
-
             /**
              * Alice receives Bob's response
              */
-            fun acceptAckRequest(response: ByteArray) : AcknowledgementRequest{
+            fun acceptAckRequest(
+                context: Context,
+                response: ByteArray,
+                secureConversation: SecureConversation,
+            ) : SecureConversation{
                 val sessionId = response.take(16).toByteArray()
+
+                require(sessionId.contentEquals(secureConversation.sessionId)) { "Session ID does not match" }
 
                 val pc = 16 + 32
                 val peerPublicKey = response.copyOfRange(16, pc)
+                require(peerPublicKey.size == 32) { "Peer public key should be 32 bytes longs" }
 
-                return AcknowledgementRequest(
-                    sessionId = sessionId,
+                val encryptionUtils = EncryptionUtils()
+
+                val keypair = encryptionUtils
+                    .getX25519KeyPairFromRawPrivate(secureConversation.privateKey)
+
+                val sharedSecret = encryptionUtils.computeX25519SharedSecret(
+                    keyPair = keypair,
+                    requesterPublicKey = secureConversation.publicKey,
+                    recipientPublicKey = peerPublicKey,
                     peerPublicKey = peerPublicKey,
+                    saltData = secureConversation.timestamp
                 )
+
+                Datastore.getDatastore(context).secureConversationDao().update(
+                    secureConversation.apply{
+                        this.peerPublicKey = peerPublicKey
+                        this.type = SecureConversationType.ACKNOWLEDGED.value
+                    }.copy( sharedSecret = sharedSecret.encoded )
+                )
+
+                return secureConversation
             }
 
             /**

@@ -57,7 +57,7 @@ fun SecureConversationComposable(
             }
         ){
             customConversationsViewModel.setTrigger(false)
-            val request = EncryptionUtils.Handshake.makeRequest(
+            val (_, request) = EncryptionUtils.Handshake.makeRequest(
                 context,
                 address
             )
@@ -67,7 +67,7 @@ fun SecureConversationComposable(
                 address = address,
                 subscriptionId = subscriptionId,
                 threadId = threadId,
-                data = request.request,
+                data = request,
             ) {
 
             }

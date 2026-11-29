@@ -28,7 +28,7 @@ data class SecureConversation(
     val timestamp: ByteArray,
     var privateKey: ByteArray,
     var publicKey: ByteArray,
-    val peerPublicKey: ByteArray? = null,
+    var peerPublicKey: ByteArray? = null,
     var sharedSecret: ByteArray? = null,
     val date: Long = System.currentTimeMillis()
 ) : AutoCloseable {

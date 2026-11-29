@@ -60,18 +60,18 @@ class EncryptionTest {
         val aliceAddress = Addresses.build(context, "+12345678790")
         val bobAddress = Addresses.build(context, "+12345678791")
 
-        val initiationRequest = EncryptionUtils.Handshake.makeRequest(context, bobAddress)
+        val (secureConversationRequest, request) = EncryptionUtils.Handshake.makeRequest(context, bobAddress)
 
-        assertEquals(EncryptionUtils.Handshake.HANDSHAKE_REQ_SIZE, initiationRequest.request.size)
-        assert(EncryptionUtils.Handshake.isIncomingRequest(initiationRequest.request))
+        assertEquals(EncryptionUtils.Handshake.HANDSHAKE_REQ_SIZE, request.size)
+        assert(EncryptionUtils.Handshake.isIncomingRequest(request))
 
         val acceptInitiationRequest = EncryptionUtils.Handshake.acceptRequest(
             context,
             aliceAddress,
-            initiationRequest.request
+            request
         )
-        assertArrayEquals(acceptInitiationRequest.sessionId, initiationRequest.sessionId)
-        assertArrayEquals(acceptInitiationRequest.peerPublicKey, initiationRequest.publicKey)
+        assertArrayEquals(acceptInitiationRequest.sessionId, secureConversationRequest.sessionId)
+        assertArrayEquals(acceptInitiationRequest.peerPublicKey, secureConversationRequest.publicKey)
 
         val ackResponse = EncryptionUtils.Handshake.makeAcknowledgementRequest(
             context,
@@ -81,8 +81,9 @@ class EncryptionTest {
         assertEquals(EncryptionUtils.Handshake.HANDSHAKE_ACK_SIZE, ackResponse.response.size)
         assert(EncryptionUtils.Handshake.isAckResponse(ackResponse.response))
 
-        val acceptedRequest = EncryptionUtils.Handshake.acceptAckRequest(ackResponse.response)
-        assertArrayEquals(initiationRequest.sessionId, acceptedRequest.sessionId)
+        val acceptedRequest = EncryptionUtils.Handshake
+            .acceptAckRequest(context, ackResponse.response, secureConversationRequest)
+        assertArrayEquals(secureConversationRequest.sessionId, acceptedRequest.sessionId)
         assertArrayEquals(ackResponse.publicKey.toRaw32Bytes(), acceptedRequest.peerPublicKey)
     }
 

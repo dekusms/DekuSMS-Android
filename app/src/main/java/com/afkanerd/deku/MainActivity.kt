@@ -31,6 +31,7 @@ import androidx.window.layout.WindowInfoTracker
 import com.afkanerd.deku.DefaultSMS.AboutActivity
 import com.afkanerd.deku.DefaultSMS.ui.SecureConversationComposable
 import com.afkanerd.deku.DefaultSMS.ui.components.KeyExchangeType
+import com.afkanerd.deku.DefaultSMS.ui.viewModels.SecureConversationViewModel
 import com.afkanerd.deku.RemoteListeners.Models.RemoteListener.RemoteListenerQueuesViewModel
 import com.afkanerd.deku.RemoteListeners.Models.RemoteListener.RemoteListenersViewModel
 import com.afkanerd.deku.RemoteListeners.RemoteListenerConnectionService
@@ -67,6 +68,7 @@ class MainActivity : AppCompatActivity(){
     private lateinit var navController: NavHostController
     private val threadsViewModel: ThreadsViewModel by viewModels()
     private val conversationViewModel: ConversationsViewModel by viewModels()
+    private val secureConversationViewModel: SecureConversationViewModel by viewModels()
 
     private val customConversationViewModel: CustomsConversationsViewModel by viewModels()
     private val gatewayServerViewModel: GatewayServerViewModel by viewModels()
@@ -162,7 +164,8 @@ class MainActivity : AppCompatActivity(){
                                         conversationsCustomComposable = {
                                             SecureConversationComposable(
                                                 customConversationViewModel,
-                                                conversationViewModel
+                                                conversationViewModel,
+                                                secureConversationViewModel
                                             )
                                         },
                                         conversationsCustomDataView = {
