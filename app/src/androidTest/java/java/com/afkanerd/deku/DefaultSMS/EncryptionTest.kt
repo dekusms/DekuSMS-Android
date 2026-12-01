@@ -73,18 +73,18 @@ class EncryptionTest {
         assertArrayEquals(acceptInitiationRequest.sessionId, secureConversationRequest.sessionId)
         assertArrayEquals(acceptInitiationRequest.peerPublicKey, secureConversationRequest.publicKey)
 
-        val ackResponse = EncryptionUtils.Handshake.makeAcknowledgementRequest(
+        val (ackResponse, ackSc) = EncryptionUtils.Handshake.makeAcknowledgementRequest(
             context,
             acceptInitiationRequest,
         )
 
-        assertEquals(EncryptionUtils.Handshake.HANDSHAKE_ACK_SIZE, ackResponse.response.size)
-        assert(EncryptionUtils.Handshake.isAckResponse(ackResponse.response))
+        assertEquals(EncryptionUtils.Handshake.HANDSHAKE_ACK_SIZE, ackResponse.size)
+        assert(EncryptionUtils.Handshake.isAckResponse(ackResponse))
 
         val acceptedRequest = EncryptionUtils.Handshake
-            .acceptAckRequest(context, ackResponse.response, secureConversationRequest)
+            .acceptAckRequest(context, ackResponse, secureConversationRequest)
         assertArrayEquals(secureConversationRequest.sessionId, acceptedRequest.sessionId)
-        assertArrayEquals(ackResponse.publicKey.toRaw32Bytes(), acceptedRequest.peerPublicKey)
+        assertArrayEquals(ackSc.publicKey, acceptedRequest.peerPublicKey)
     }
 
     @Test

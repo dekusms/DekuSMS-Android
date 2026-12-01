@@ -462,5 +462,15 @@
     <string name="this_would_automatically_remove_the_routed_history_after_24_hours">This would automatically remove the routed history after 24 hours.</string>
     <string name="the_incoming_address_would_be_hashed_using_sha256_before_forwarding">The incoming address would be hashed using Sha256 before forwarding.</string>
     <string name="hash_incoming_address">Hash incoming address</string>
+    <string name="you_have_a_pending_request_with_this_contact_you_can_choose_to_cancel_this_request_and_send_another_later">You have a pending request with this contact. You can choose to cancel this request, and send another later</string>
+    <string name="canceling_would_not_send_an_sms">Canceling will not send an SMS</string>
+    <string name="cancel_request">Cancel request</string>
+    <string name="you_already_accepted_this_request">You already accepted this request</string>
+    <string name="once_you_receive_the_first_message_from_secure_communications_would_begin_cancelling_would_delete_all_the_encryption_details_would_know_not_you_canceled_until_you_send_them_a_message">Once you receive the first message from %1$s, secure communications would begin.</string>
+    <string name="cancelling_would_delete_all_the_encryption_details_would_know_not_you_canceled_until_you_send_them_a_message">Cancelling will delete all the encryption details, %1$s would know not you canceled until you send them a message.</string>
+    <string name="is_requesting_a_secure_conversation_with_you">Is requesting a secure conversation with you!</string>
+    <string name="secure_request_accepted">Secure request accepted</string>
+    <string name="you_should_send_the_first_message_for_your_contact_to_know_messaging_is_now_secure">You should send the first message for your contact to know messaging is now secure.</string>
+    <string name="has_accepted_your_requests_your_messages_would_be_encrypted_from_now_now_send_the_first_message_to_initiate_secure_messaging_on_their_end">%1$s has accepted your requests - your messages would be encrypted from now. Send the first message to initiate secure messaging on their end.</string>
 
 </resources>

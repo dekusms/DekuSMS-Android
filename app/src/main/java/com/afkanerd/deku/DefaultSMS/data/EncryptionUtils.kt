@@ -10,6 +10,8 @@ import com.afkanerd.deku.DefaultSMS.extensions.isValidTimestampWithinHours
 import com.afkanerd.deku.DefaultSMS.extensions.toRaw32Bytes
 import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
 import com.afkanerd.smswithoutborders_libsmsmms.extensions.context.getDatabase
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import org.bouncycastle.crypto.EphemeralKeyPair
 import org.bouncycastle.crypto.digests.SHA256Digest
 import org.bouncycastle.crypto.generators.HKDFBytesGenerator
@@ -57,15 +59,6 @@ class EncryptionUtils {
     class Handshake(
         address: String
     ) {
-        fun hasRequests(address: String) : Boolean {
-            TODO("Check if user has a pending request")
-        }
-
-
-        fun save() {
-            TODO("Save this handshake against the address")
-        }
-
         companion object {
             /** HANDSHAKE_REQ_SIZE =
              *
@@ -102,7 +95,7 @@ class EncryptionUtils {
                 val request = sessionId + publicKey + timestamp
 
                 val sc = SecureConversation(
-                    type = SecureConversationType.REQUEST.value,
+                    type = SecureConversationType.REQUESTED.value,
                     sessionId = sessionId,
                     address = address.getFullE164Address,
                     timestamp = timestamp,
@@ -157,19 +150,13 @@ class EncryptionUtils {
                 return sc
             }
 
-            data class AcknowledgementResponse(
-                val sharedSecret: SecretKey,
-                val publicKey: PublicKey,
-                val response: ByteArray,
-            )
-
             /**
              * Bob sends a response to Alice
              */
             fun makeAcknowledgementRequest(
                 context: Context,
                 secureConversation: SecureConversation
-            ) : AcknowledgementResponse {
+            ) : Pair<SecureConversation, ByteArray> {
                 val encryptionUtils = EncryptionUtils()
                 encryptionUtils.generateX25519Keys().use { keypair ->
                     require(secureConversation.peerPublicKey != null) { "Peer public key cannot be null"}
@@ -195,17 +182,26 @@ class EncryptionUtils {
                         }
                     )
 
-                    return AcknowledgementResponse(
-                        sharedSecret = sharedSecret,
-                        publicKey = keypair.keyPair.public,
-                        response = response
-                    )
+                    return Pair(secureConversation, response)
                 }
             }
 
 
-            fun isAckResponse(data: ByteArray): Boolean {
-                return data.size == HANDSHAKE_ACK_SIZE
+            fun isAckResponse(
+                context: Context,
+                address: Addresses,
+                data: ByteArray,
+            ): ByteArray? {
+                if (data.size != HANDSHAKE_ACK_SIZE)
+                    return null
+
+                val sessionId = data.take(16).toByteArray()
+                return if (
+                    Datastore.getDatastore(context)
+                        .secureConversationDao()
+                        .isPresent(sessionId, address.getFullE164Address)
+                    ) sessionId
+                else null
             }
 
             /**

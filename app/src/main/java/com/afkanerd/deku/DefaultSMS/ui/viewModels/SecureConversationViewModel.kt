@@ -2,10 +2,17 @@ package com.afkanerd.deku.DefaultSMS.ui.viewModels
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.afkanerd.deku.Datastore
+import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils
 import com.afkanerd.deku.DefaultSMS.data.models.SecureConversation
 import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.cache
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 
 class SecureConversationViewModel: ViewModel() {
@@ -16,5 +23,49 @@ class SecureConversationViewModel: ViewModel() {
     ) : Flow<SecureConversation?> {
         val datastore = Datastore.getDatastore(context)
         return datastore.secureConversationDao().fetch(address.getFullE164Address)
+    }
+
+    fun getRequest(
+        context: Context,
+        address: Addresses,
+        completeCallback: (ByteArray) -> Unit,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val (_, request) = EncryptionUtils.Handshake.makeRequest(
+                context,
+                address
+            )
+            completeCallback(request)
+        }
+    }
+
+    fun getAcknowledgement(
+        context: Context,
+        address: Addresses,
+        completeCallback: (ByteArray) -> Unit,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val secureDao = Datastore.getDatastore(context)
+                .secureConversationDao()
+            val sc = secureDao
+                .fetch(address.getFullE164Address)
+                .first() ?: throw Exception("No keys found for address ${address.getFullE164Address}")
+            val (_, response) = EncryptionUtils.Handshake.makeAcknowledgementRequest(
+                context,
+                sc
+            )
+            completeCallback(response)
+        }
+    }
+
+    fun cancelRequest(
+        context: Context,
+        address: Addresses,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            Datastore.getDatastore(context)
+                .secureConversationDao()
+                .delete(address.getFullE164Address)
+        }
     }
 }

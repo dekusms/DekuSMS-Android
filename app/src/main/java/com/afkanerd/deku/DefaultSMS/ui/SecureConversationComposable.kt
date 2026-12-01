@@ -1,6 +1,5 @@
 package com.afkanerd.deku.DefaultSMS.ui
 
-import android.R.attr.mode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,16 +8,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils
+import com.afkanerd.deku.DefaultSMS.data.models.SecureConversation
 import com.afkanerd.deku.DefaultSMS.data.models.SecureConversationType
 import com.afkanerd.deku.DefaultSMS.ui.components.SecureRequestAcceptModal
 import com.afkanerd.deku.DefaultSMS.ui.viewModels.SecureConversationViewModel
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.EncryptionController
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.SavedEncryptedModes
 import com.afkanerd.smswithoutborders_libsmsmms.ui.viewModels.ConversationsViewModel
 import com.afkanerd.smswithoutborders_libsmsmms.ui.viewModels.CustomsConversationsViewModel
-import com.google.gson.Gson
 
 @Composable
 fun SecureConversationComposable(
@@ -41,36 +37,62 @@ fun SecureConversationComposable(
         var displayMode: SecureConversationType by remember{ mutableStateOf(SecureConversationType.REQUEST) }
         LaunchedEffect(secureConversation) {
             secureConversation?.let {
-                displayMode = SecureConversationType
-                    .fromInt(it.type) ?: throw Exception("Invalid request type: ${it.type}")
+                if (SecureConversationType.fromInt(it.type) == SecureConversationType.ACKNOWLEDGE) {
+                    customConversationsViewModel.setTrigger(true)
+                }
             }
+            displayMode = SecureConversationType
+                .fromInt(secureConversation?.type ?: SecureConversationType.REQUEST.value)
+                ?: throw Exception("Invalid request type: ${secureConversation?.type}")
         }
 
         SecureRequestAcceptModal(
             address = address,
             subscriptionId = subscriptionId,
             show = showModal,
+            isRequester = secureConversation?.isRequester == true,
             displayMode = displayMode,
             dismissCallback = { customConversationsViewModel.setTrigger(false) },
             simCardChanger = { sim ->
                 customConversationsViewModel.setConversationSubscriptionId(sim.subscriptionId.toLong())
+            },
+            onRequestClickedCallback = {
+                customConversationsViewModel.setTrigger(false)
+                secureConversationViewModel.getRequest(
+                    context,
+                    address
+                ) { request ->
+                    conversationsViewModel.sendSms(
+                        context = context,
+                        text = "",
+                        address = address,
+                        subscriptionId = subscriptionId,
+                        threadId = threadId,
+                        data = request,
+                    ) {}
+                }
+            },
+            onAcknowledgeCallback = {
+                customConversationsViewModel.setTrigger(false)
+                secureConversationViewModel.getAcknowledgement(
+                    context,
+                    address
+                ) { response ->
+                    conversationsViewModel.sendSms(
+                        context = context,
+                        text = "",
+                        address = address,
+                        subscriptionId = subscriptionId,
+                        threadId = threadId,
+                        data = response,
+                    ) {}
+                }
             }
         ){
-            customConversationsViewModel.setTrigger(false)
-            val (_, request) = EncryptionUtils.Handshake.makeRequest(
+            secureConversationViewModel.cancelRequest(
                 context,
                 address
             )
-            conversationsViewModel.sendSms(
-                context = context,
-                text = "",
-                address = address,
-                subscriptionId = subscriptionId,
-                threadId = threadId,
-                data = request,
-            ) {
-
-            }
         }
     }
 }
