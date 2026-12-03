@@ -155,7 +155,6 @@ dependencies {
     implementation project(':lib-smsmms-external-module')
 //    implementation 'com.github.smswithoutborders:lib_smsmms_android:c403a77de8'
 //    implementation 'com.github.smswithoutborders:lib_smsmms_android:d315c816eb'
-    implementation 'com.github.smswithoutborders:lib_signal_double_ratchet_java:ad727a57b3'
     androidTestImplementation libs.androidx.room.testing
     implementation libs.androidx.activity
     def paging_version = "3.3.0"
@@ -325,15 +324,21 @@ dependencies {
 
     implementation(libs.coil.video)
 
-
-    implementation 'net.zetetic:sqlcipher-android:4.12.0@aar'
-    implementation 'androidx.sqlite:sqlite:2.6.2'
-
     // If this project uses any Kotlin source, use Kotlin Symbol Processing (KSP)
     // See Add the KSP plugin to your project
     def room_version = "2.8.4"
     ksp "androidx.room:room-compiler:$room_version"
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+
+    implementation("com.google.zxing:core:3.5.4")
+
+    def cameraxVersion = "1.4.0" // Check for latest stable
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
+
+    implementation("io.github.zxing-cpp:android:3.1.1")
 }
 
 configurations.all {

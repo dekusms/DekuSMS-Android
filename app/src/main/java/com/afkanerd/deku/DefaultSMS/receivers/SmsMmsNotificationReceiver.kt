@@ -11,11 +11,6 @@ import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils
 import com.afkanerd.deku.MainActivity
 import com.afkanerd.deku.Forwarder.ui.viewModels.GatewayServerViewModel
 import com.afkanerd.lib_smsmms_android.R
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.EncryptionController
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.SavedEncryptedModes
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.getEncryptionModeStatesSync
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.removeEncryptionModeStates
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.removeEncryptionRatchetStates
 import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
 import com.afkanerd.smswithoutborders_libsmsmms.data.DatabaseImpl
 import com.afkanerd.smswithoutborders_libsmsmms.data.SmsManager
@@ -32,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.jvm.java
 
 class SmsMmsNotificationReceiver: BroadcastReceiver() {
     private val cls = MainActivity::class.java
@@ -51,11 +47,7 @@ class SmsMmsNotificationReceiver: BroadcastReceiver() {
                             when(conversation.sms?.status) {
                                 Telephony.Sms.STATUS_FAILED -> {
                                     notifyMessageFailedToSend(context, conversation)
-
-                                    if(conversation.sms_data != null) {
-                                        context.removeEncryptionModeStates(
-                                            conversation.sms?.address!!)
-                                    }
+                                    TODO("Implement failure")
                                 }
                                 else -> {
                                     if (type == NotificationTxType.DATA.name) {
@@ -172,57 +164,5 @@ class SmsMmsNotificationReceiver: BroadcastReceiver() {
             text = content,
             cls = cls,
         )
-    }
-
-    private suspend fun processEncryptedContent(
-        context: Context,
-        conversation: Conversations
-    ) {
-        val data = conversation.sms_data!!
-        try {
-            if(EncryptionController.MessageRequestType.fromMessage(data) ==
-                EncryptionController.MessageRequestType.TYPE_REQUEST
-            ) {
-                context.removeEncryptionRatchetStates(conversation.sms?.address!!)
-                context.removeEncryptionModeStates(conversation.sms?.address!!)
-            }
-
-            EncryptionController.receiveRequest(
-                context,
-                conversation.sms?.address!!,
-                data
-            )
-        } catch(e: Exception) {
-            e.printStackTrace()
-            withContext(Dispatchers.Main) {
-                Toast.makeText(context, e.message, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
-    private suspend fun processEncryptedMessage(
-        context: Context,
-        conversation: Conversations,
-    ) : String? {
-        context.getEncryptionModeStatesSync(conversation.sms?.address!!)?.let { data ->
-            val saveData = Gson().fromJson(data, SavedEncryptedModes::class.java)
-            if(saveData.mode != EncryptionController.SecureRequestMode.REQUEST_ACCEPTED)
-                return null
-
-            return try {
-                EncryptionController.decrypt(
-                    context,
-                    conversation.sms?.address!!,
-                    conversation.sms?.body!!
-                )
-            } catch(e: Exception) {
-                e.printStackTrace()
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, e.message, Toast.LENGTH_LONG).show()
-                }
-                null
-            }
-        }
-        return null
     }
 }

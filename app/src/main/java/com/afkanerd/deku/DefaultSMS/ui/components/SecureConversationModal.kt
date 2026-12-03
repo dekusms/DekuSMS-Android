@@ -1,5 +1,6 @@
 package com.afkanerd.deku.DefaultSMS.ui.components
 
+import android.app.ProgressDialog.show
 import android.content.Intent
 import android.telephony.SubscriptionInfo
 import android.widget.Toast
@@ -45,7 +46,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afkanerd.lib_smsmms_android.R
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.EncryptionController
 import androidx.core.net.toUri
 import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils
 import com.afkanerd.deku.DefaultSMS.data.models.SecureConversation
@@ -69,18 +69,24 @@ fun SecureRequestAcceptModal(
     show: Boolean,
     isRequester: Boolean,
     displayMode: SecureConversationType,
+    isVerified: Boolean,
     oobCodes: String? = null,
     dismissCallback: (() -> Unit)? = {},
     simCardChanger: (SubscriptionInfo) -> Unit = {},
     onRequestClickedCallback: () -> Unit,
     onAcknowledgeCallback: () -> Unit,
     onCancelCallback: () -> Unit,
+    onOobMarkedAsVerified: () -> Unit,
+    onOobScanned: (String) -> Unit,
+    onCancelVerification: () -> Unit
 ) {
     val state = rememberModalBottomSheetState(
         skipPartiallyExpanded = true // Forces the sheet to render fully open
     )
 
     val scope = rememberCoroutineScope()
+
+    var showQrCode by remember{ mutableStateOf(false) }
 
     if (show) {
         ModalBottomSheet(
@@ -94,44 +100,56 @@ fun SecureRequestAcceptModal(
                     .fillMaxWidth()
                     .padding(16.dp),
             ) {
-                when(displayMode) {
-                    SecureConversationType.REQUESTED -> {
-                        SecureConversationAlreadyRequestedView {
-                            scope.launch { state.hide() }
-                            onCancelCallback()
+
+                if (showQrCode) {
+                    QrScannerScreen(
+                        onBackNavigationCallback = { showQrCode = false },
+                        onScanCallback = onOobScanned
+                    )
+                } else {
+                    when(displayMode) {
+                        SecureConversationType.REQUESTED -> {
+                            SecureConversationAlreadyRequestedView {
+                                scope.launch { state.hide() }
+                                onCancelCallback()
+                            }
                         }
-                    }
-                    SecureConversationType.ACKNOWLEDGE -> {
-                        SecureConversationIncomingRequestView(
-                            address = address,
-                            onCancelCallback = onCancelCallback
-                        ) {
-                            scope.launch { state.hide() }
-                            onAcknowledgeCallback()
+                        SecureConversationType.ACKNOWLEDGE -> {
+                            SecureConversationIncomingRequestView(
+                                address = address,
+                                onCancelCallback = onCancelCallback
+                            ) {
+                                scope.launch { state.hide() }
+                                onAcknowledgeCallback()
+                            }
                         }
-                    }
-                    SecureConversationType.OOB_REQUIRED -> {
-                        OobVerificationView(
-                            address = address.getFullE164Address,
-                            oobCodes = oobCodes ?: throw Exception("No OOB codes")
-                        )
-                    }
-                    SecureConversationType.ACKNOWLEDGED -> {
-                        SecureConversationIncomingRequestAcceptedView(
-                            address = address,
-                            isRequester = isRequester
-                        ) {
-                            scope.launch { state.hide() }
-                            onCancelCallback()
+                        SecureConversationType.OOB_REQUIRED -> {
+                            OobVerificationView(
+                                address = address.getFullE164Address,
+                                oobCodes = oobCodes ?: throw Exception("No OOB codes"),
+                                isVerified = isVerified,
+                                onClickQr = { showQrCode = true },
+                                onMarkAsVerified = onOobMarkedAsVerified,
+                                onCancelVerification = onCancelVerification
+                            )
                         }
-                    }
-                    else -> {
-                        SecureConversationStartRequestView(
-                            subscriptionId = subscriptionId,
-                            simCardChanger = simCardChanger
-                        ) {
-                            scope.launch { state.hide() }
-                            onRequestClickedCallback()
+                        SecureConversationType.ACKNOWLEDGED -> {
+                            SecureConversationIncomingRequestAcceptedView(
+                                address = address,
+                                isRequester = isRequester
+                            ) {
+                                scope.launch { state.hide() }
+                                onCancelCallback()
+                            }
+                        }
+                        else -> {
+                            SecureConversationStartRequestView(
+                                subscriptionId = subscriptionId,
+                                simCardChanger = simCardChanger
+                            ) {
+                                scope.launch { state.hide() }
+                                onRequestClickedCallback()
+                            }
                         }
                     }
                 }

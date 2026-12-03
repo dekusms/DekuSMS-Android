@@ -30,6 +30,7 @@ fun SecureConversationComposable(
     val threadId by customConversationsViewModel.threadId.collectAsStateWithLifecycle()
 
     val oobCodes by secureConversationViewModel.oobCodes.collectAsStateWithLifecycle()
+    var isVerified by remember { mutableStateOf(false) }
 
     address?.let { address ->
         val secureConversation by secureConversationViewModel
@@ -39,13 +40,15 @@ fun SecureConversationComposable(
         var displayMode: SecureConversationType by remember{ mutableStateOf(SecureConversationType.REQUEST) }
         LaunchedEffect(secureConversation) {
             secureConversation?.let {
+                isVerified = it.isVerified
                 val scType = SecureConversationType.fromInt(it.type)
                 if (scType == SecureConversationType.OOB_REQUIRED) {
-                    secureConversationViewModel.getOobCodes(context, it)
+                    secureConversationViewModel.getOobCodes(it)
                 }
                 if (
-                    scType == SecureConversationType.ACKNOWLEDGE ||
-                    scType == SecureConversationType.OOB_REQUIRED
+                    (scType == SecureConversationType.ACKNOWLEDGE ||
+                    scType == SecureConversationType.OOB_REQUIRED) &&
+                    !isVerified
                 ) {
                     customConversationsViewModel.setTrigger(true)
                 }
@@ -62,6 +65,7 @@ fun SecureConversationComposable(
             isRequester = secureConversation?.isRequester == true,
             displayMode = displayMode,
             oobCodes = oobCodes,
+            isVerified = isVerified,
             dismissCallback = { customConversationsViewModel.setTrigger(false) },
             simCardChanger = { sim ->
                 customConversationsViewModel.setConversationSubscriptionId(sim.subscriptionId.toLong())
@@ -97,12 +101,34 @@ fun SecureConversationComposable(
                         data = response,
                     ) {}
                 }
-            }
-        ){
-            secureConversationViewModel.cancelRequest(
-                context,
-                address
-            )
-        }
+            },
+            onCancelCallback = {
+                secureConversationViewModel.cancelRequest(
+                    context,
+                    address
+                )
+            },
+            onOobScanned = {
+                secureConversationViewModel.verifyOob(
+                    context,
+                    it,
+                    secureConversation
+                )
+            },
+            onOobMarkedAsVerified = {
+                secureConversationViewModel.updateVerification(
+                    context,
+                    true,
+                    secureConversation
+                )
+            },
+            onCancelVerification = {
+                secureConversationViewModel.updateVerification(
+                    context,
+                    false,
+                    secureConversation
+                )
+            },
+        )
     }
 }

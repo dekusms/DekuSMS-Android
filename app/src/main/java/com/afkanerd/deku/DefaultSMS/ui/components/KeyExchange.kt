@@ -17,26 +17,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afkanerd.deku.DefaultSMS.R
-import com.afkanerd.smswithoutborders.libsignal_doubleratchet.EncryptionController
 import com.afkanerd.smswithoutborders_libsmsmms.data.entities.Conversations
 import com.example.compose.AppTheme
 
 @Composable
 fun KeyExchangeType(conversation: Conversations) {
     val color = MaterialTheme.colorScheme.secondary
-
-    val type = if(LocalInspectionMode.current) EncryptionController.MessageRequestType.TYPE_REQUEST
-    else EncryptionController.MessageRequestType.fromMessage(conversation.sms_data!!)
-
-    val text = when(type) {
-        EncryptionController.MessageRequestType.TYPE_REQUEST ->
-            stringResource(R.string.secure_message_requested)
-        EncryptionController.MessageRequestType.TYPE_ACCEPT ->
-            stringResource(R.string.secure_message_accepted)
-        else -> {
-            String()
-        }
-    }
 
     Row(
         modifier = Modifier
@@ -53,7 +39,7 @@ fun KeyExchangeType(conversation: Conversations) {
 
         // Text in the center
         Text(
-            text = text,
+            text = "",
             fontStyle = FontStyle.Italic,
             fontSize = 12.sp,
             modifier = Modifier.padding(horizontal = 8.dp),

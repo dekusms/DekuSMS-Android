@@ -475,5 +475,7 @@
     <string name="tap_to_scan">Tap to scan</string>
     <string name="mark_as_verified">Mark as verified</string>
     <string name="to_verify_end_to_end_encryption_with_compare_he_numbers_above_with_their_device_you_can_also_scan_the_code_on_their_device">To verify end-to-end encryption with %1$s, compare he numbers above with their device. You can also scan the code on their device.</string>
+    <string name="camera_permission_is_required_to_scan_qr_codes">Camera permission is required to scan QR codes.</string>
+    <string name="cancel_verification">Cancel verification</string>
 
 </resources>

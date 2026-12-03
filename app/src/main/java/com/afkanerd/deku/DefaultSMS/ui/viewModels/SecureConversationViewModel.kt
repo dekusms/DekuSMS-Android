@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 
 
 class SecureConversationViewModel: ViewModel() {
+    private val _oobCodes = MutableStateFlow("")
+    val oobCodes = _oobCodes.asStateFlow()
 
     fun get(
         context: Context,
@@ -71,19 +73,47 @@ class SecureConversationViewModel: ViewModel() {
         }
     }
 
-    private val _oobCodes = MutableStateFlow("")
-    val oobCodes = _oobCodes.asStateFlow()
 
-    fun getOobCodes(
-        context: Context,
-        secureConversation: SecureConversation,
-    ) {
+    fun getOobCodes( secureConversation: SecureConversation, ) {
         viewModelScope.launch(Dispatchers.IO) {
             val oobCodes = EncryptionUtils.Handshake.generateOobVerification(
                 secureConversation
             )
 
             _oobCodes.value = EncryptionUtils.hashTo60Digits(oobCodes)
+        }
+    }
+
+    fun verifyOob(
+        context: Context,
+        incomingOobCode: String,
+        secureConversation: SecureConversation?
+    ) {
+        if (secureConversation == null)
+            return
+
+        val isVerified = incomingOobCode == _oobCodes.value
+        secureConversation.isVerified = isVerified
+        viewModelScope.launch(Dispatchers.IO) {
+            Datastore.getDatastore(context)
+                .secureConversationDao()
+                .insert(secureConversation)
+        }
+    }
+
+    fun updateVerification(
+        context: Context,
+        status: Boolean,
+        secureConversation: SecureConversation?
+    ) {
+        if (secureConversation == null)
+            return
+
+        secureConversation.isVerified = status
+        viewModelScope.launch(Dispatchers.IO) {
+            Datastore.getDatastore(context)
+                .secureConversationDao()
+                .insert(secureConversation)
         }
     }
 }

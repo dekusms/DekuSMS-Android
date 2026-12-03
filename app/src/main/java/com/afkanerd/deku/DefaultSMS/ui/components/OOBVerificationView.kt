@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.afkanerd.deku.DefaultSMS.R
+import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils.Companion.generateQrBitmap
 import com.example.compose.AppTheme
 import java.security.SecureRandom
 import kotlin.random.Random
@@ -51,7 +53,14 @@ import kotlin.random.Random
 fun OobVerificationView(
     address: String,
     oobCodes: String,
+    isVerified: Boolean,
+    onClickQr: () -> Unit,
+    onMarkAsVerified: () -> Unit,
+    onCancelVerification: () -> Unit
 ) {
+    val qrBitmap = remember(oobCodes) {
+        generateQrBitmap(oobCodes, sizePx = 512)?.asImageBitmap()
+    }
     Column(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -66,18 +75,26 @@ fun OobVerificationView(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Card(
-                    onClick = {},
+                    onClick = onClickQr,
                 ) {
                     Column(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.padding(16.dp),
                     ) {
-                        Image(
-                            painterResource(R.drawable.dekusms_icon_default),
-                            "",
-                            modifier = Modifier.padding(8.dp)
-                        )
+                        if (qrBitmap == null) {
+                            Image(
+                                painterResource(R.drawable.dekusms_icon_default),
+                                "",
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        } else {
+                            Image(
+                                bitmap = qrBitmap,
+                                "",
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
 
                         Spacer(Modifier.size(8.dp))
 
@@ -86,7 +103,12 @@ fun OobVerificationView(
                 }
 
                 Spacer(Modifier.size(16.dp))
-                HashGridCard(oobCodes)
+                HashGridCard(
+                    oobCodes,
+                    isVerified,
+                    onMarkAsVerified,
+                    onCancelVerification,
+                )
             }
         }
 
@@ -121,6 +143,9 @@ private fun split60DigitsToGrid(digits60: String): List<List<String>> {
 @Composable
 fun HashGridCard(
     digits60: String,
+    isVerified: Boolean,
+    onMarkAsVerified: () -> Unit,
+    onCancelVerification: () -> Unit,
 ) {
     val grid = remember(digits60) { split60DigitsToGrid(digits60) }
 
@@ -158,13 +183,14 @@ fun HashGridCard(
             Spacer(Modifier.size(16.dp))
 
             Button(
-                onClick = {},
+                onClick = if (isVerified) onCancelVerification else onMarkAsVerified,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text(
-                    stringResource(R.string.mark_as_verified),
+                    if (isVerified) stringResource(R.string.cancel_verification)
+                    else stringResource(R.string.mark_as_verified),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(8.dp)
                 )
@@ -179,11 +205,34 @@ fun OobVerificationView_preview() {
     AppTheme {
         OobVerificationView(
             address = "User",
+            isVerified = false,
             oobCodes = buildString(60) {
                 repeat(60) {
                     append(Random.nextInt(10))
                 }
-            }
+            },
+            onClickQr = {},
+            onMarkAsVerified = {},
+            onCancelVerification = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun OobVerificationView_Verified_preview() {
+    AppTheme {
+        OobVerificationView(
+            address = "User",
+            isVerified = true,
+            oobCodes = buildString(60) {
+                repeat(60) {
+                    append(Random.nextInt(10))
+                }
+            },
+            onClickQr = {},
+            onMarkAsVerified = {},
+            onCancelVerification = {}
         )
     }
 }
