@@ -10,6 +10,8 @@ import com.afkanerd.deku.DefaultSMS.data.models.SecureConversation
 import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.cache
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -66,6 +68,22 @@ class SecureConversationViewModel: ViewModel() {
             Datastore.getDatastore(context)
                 .secureConversationDao()
                 .delete(address.getFullE164Address)
+        }
+    }
+
+    private val _oobCodes = MutableStateFlow("")
+    val oobCodes = _oobCodes.asStateFlow()
+
+    fun getOobCodes(
+        context: Context,
+        secureConversation: SecureConversation,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val oobCodes = EncryptionUtils.Handshake.generateOobVerification(
+                secureConversation
+            )
+
+            _oobCodes.value = EncryptionUtils.hashTo60Digits(oobCodes)
         }
     }
 }

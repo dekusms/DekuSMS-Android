@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 32,
-    "identityHash": "76ef0cee0fb73dcac31760082cbade76",
+    "identityHash": "44062868bb14c9a76095fb87a9d0455d",
     "entities": [
       {
         "tableName": "GatewayServer",
@@ -257,7 +257,7 @@
       },
       {
         "tableName": "SecureConversation",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `address` TEXT NOT NULL, `type` INTEGER NOT NULL, `isRequester` INTEGER NOT NULL, `sessionId` BLOB NOT NULL, `timestamp` BLOB NOT NULL, `privateKey` BLOB NOT NULL, `publicKey` BLOB NOT NULL, `peerPublicKey` BLOB, `sharedSecret` BLOB, `date` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `address` TEXT NOT NULL, `type` INTEGER NOT NULL, `isRequester` INTEGER NOT NULL, `sessionId` BLOB NOT NULL, `timestamp` BLOB NOT NULL, `privateKey` BLOB NOT NULL, `publicKey` BLOB NOT NULL, `ownAddress` TEXT, `peerPublicKey` BLOB, `sharedSecret` BLOB, `date` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -308,6 +308,11 @@
             "notNull": true
           },
           {
+            "fieldPath": "ownAddress",
+            "columnName": "ownAddress",
+            "affinity": "TEXT"
+          },
+          {
             "fieldPath": "peerPublicKey",
             "columnName": "peerPublicKey",
             "affinity": "BLOB"
@@ -329,12 +334,24 @@
           "columnNames": [
             "id"
           ]
-        }
+        },
+        "indices": [
+          {
+            "name": "index_SecureConversation_sessionId_address",
+            "unique": true,
+            "columnNames": [
+              "sessionId",
+              "address"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_SecureConversation_sessionId_address` ON `${TABLE_NAME}` (`sessionId`, `address`)"
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '76ef0cee0fb73dcac31760082cbade76')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '44062868bb14c9a76095fb87a9d0455d')"
     ]
   }
 }

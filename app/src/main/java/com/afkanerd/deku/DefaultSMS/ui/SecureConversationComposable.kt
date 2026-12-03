@@ -29,6 +29,8 @@ fun SecureConversationComposable(
     val subscriptionId by customConversationsViewModel.subscriptionId.collectAsStateWithLifecycle()
     val threadId by customConversationsViewModel.threadId.collectAsStateWithLifecycle()
 
+    val oobCodes by secureConversationViewModel.oobCodes.collectAsStateWithLifecycle()
+
     address?.let { address ->
         val secureConversation by secureConversationViewModel
             .get(context, address)
@@ -37,7 +39,14 @@ fun SecureConversationComposable(
         var displayMode: SecureConversationType by remember{ mutableStateOf(SecureConversationType.REQUEST) }
         LaunchedEffect(secureConversation) {
             secureConversation?.let {
-                if (SecureConversationType.fromInt(it.type) == SecureConversationType.ACKNOWLEDGE) {
+                val scType = SecureConversationType.fromInt(it.type)
+                if (scType == SecureConversationType.OOB_REQUIRED) {
+                    secureConversationViewModel.getOobCodes(context, it)
+                }
+                if (
+                    scType == SecureConversationType.ACKNOWLEDGE ||
+                    scType == SecureConversationType.OOB_REQUIRED
+                ) {
                     customConversationsViewModel.setTrigger(true)
                 }
             }
@@ -52,6 +61,7 @@ fun SecureConversationComposable(
             show = showModal,
             isRequester = secureConversation?.isRequester == true,
             displayMode = displayMode,
+            oobCodes = oobCodes,
             dismissCallback = { customConversationsViewModel.setTrigger(false) },
             simCardChanger = { sim ->
                 customConversationsViewModel.setConversationSubscriptionId(sim.subscriptionId.toLong())

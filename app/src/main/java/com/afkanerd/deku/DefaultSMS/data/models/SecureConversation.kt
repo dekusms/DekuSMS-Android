@@ -1,13 +1,15 @@
 package com.afkanerd.deku.DefaultSMS.data.models
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 enum class SecureConversationType(val value: Int) {
     REQUEST(1),
     REQUESTED(2),
     ACKNOWLEDGE(3),
-    ACKNOWLEDGED(4);
+    ACKNOWLEDGED(4),
+    OOB_REQUIRED(5);
 
     companion object {
         private val map = entries.associateBy(SecureConversationType::value)
@@ -17,7 +19,9 @@ enum class SecureConversationType(val value: Int) {
     }
 }
 
-@Entity
+@Entity(
+    indices = [Index(value = ["sessionId", "address"], unique = true)]
+)
 data class SecureConversation(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
@@ -28,6 +32,7 @@ data class SecureConversation(
     val timestamp: ByteArray,
     var privateKey: ByteArray,
     var publicKey: ByteArray,
+    var ownAddress: String? = null,
     var peerPublicKey: ByteArray? = null,
     var sharedSecret: ByteArray? = null,
     val date: Long = System.currentTimeMillis()

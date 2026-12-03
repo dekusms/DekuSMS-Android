@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.sp
 import com.afkanerd.lib_smsmms_android.R
 import com.afkanerd.smswithoutborders.libsignal_doubleratchet.EncryptionController
 import androidx.core.net.toUri
+import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils
+import com.afkanerd.deku.DefaultSMS.data.models.SecureConversation
 import com.afkanerd.deku.DefaultSMS.data.models.SecureConversationType
 import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
 import com.afkanerd.smswithoutborders_libsmsmms.extensions.context.getSimCardInformation
@@ -67,6 +69,7 @@ fun SecureRequestAcceptModal(
     show: Boolean,
     isRequester: Boolean,
     displayMode: SecureConversationType,
+    oobCodes: String? = null,
     dismissCallback: (() -> Unit)? = {},
     simCardChanger: (SubscriptionInfo) -> Unit = {},
     onRequestClickedCallback: () -> Unit,
@@ -106,6 +109,12 @@ fun SecureRequestAcceptModal(
                             scope.launch { state.hide() }
                             onAcknowledgeCallback()
                         }
+                    }
+                    SecureConversationType.OOB_REQUIRED -> {
+                        OobVerificationView(
+                            address = address.getFullE164Address,
+                            oobCodes = oobCodes ?: throw Exception("No OOB codes")
+                        )
                     }
                     SecureConversationType.ACKNOWLEDGED -> {
                         SecureConversationIncomingRequestAcceptedView(

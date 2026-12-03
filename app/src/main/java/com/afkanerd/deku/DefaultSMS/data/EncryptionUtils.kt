@@ -9,22 +9,17 @@ import com.afkanerd.deku.DefaultSMS.data.models.SecureConversationType
 import com.afkanerd.deku.DefaultSMS.extensions.isValidTimestampWithinHours
 import com.afkanerd.deku.DefaultSMS.extensions.toRaw32Bytes
 import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
-import com.afkanerd.smswithoutborders_libsmsmms.extensions.context.getDatabase
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
-import org.bouncycastle.crypto.EphemeralKeyPair
+import com.google.i18n.phonenumbers.PhoneNumberUtil
 import org.bouncycastle.crypto.digests.SHA256Digest
 import org.bouncycastle.crypto.generators.HKDFBytesGenerator
 import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.X25519PublicKeyParameters
 import org.bouncycastle.crypto.util.SubjectPublicKeyInfoFactory
-import org.bouncycastle.jcajce.interfaces.XDHPublicKey
 import org.bouncycastle.jce.provider.BouncyCastleProvider
-import org.slf4j.helpers.Reporter.info
+import java.math.BigInteger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.nio.charset.StandardCharsets
 import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -33,10 +28,8 @@ import java.security.PrivateKey
 import java.security.PublicKey
 import java.security.SecureRandom
 import java.security.Security
-import java.security.spec.ECGenParameterSpec
 import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
-import java.time.format.DateTimeParseException
 import javax.crypto.Cipher
 import javax.crypto.KeyAgreement
 import javax.crypto.SecretKey
@@ -66,7 +59,7 @@ class EncryptionUtils {
              * 32 Bytes x25519 static public key
              * 8 Bytes timestamp
              */
-            const val HANDSHAKE_REQ_SIZE = 56
+            const val HANDSHAKE_REQ_SIZE = 72
 
             /** HANDSHAKE_ACK_SIZE =
              *
@@ -75,9 +68,18 @@ class EncryptionUtils {
              * 60 Bytes x25519 chacha encrypted ephemeral public key
              * 32 Bytes chacha encrypted payload
              */
-            const val HANDSHAKE_ACK_SIZE = 48
+            const val HANDSHAKE_ACK_SIZE = 72
             const val MAX_VALID_HOURS = 3L
             const val ADDITIONAL_DATA_EPHEMERAL_KEY = "DekuSMS-X25519-CHACHAPOLY1305-HANDSHAKE-EPHEMERAL_KEY"
+
+            enum class REQUEST_TYPE(val value: Int) {
+                REQUEST(0),
+                ACKNOWLEDGE(1);
+
+                companion object {
+                    fun fromInt(value: Int) = entries.firstOrNull { it.value == value }
+                }
+            }
 
             fun makeRequest(
                 context: Context,
@@ -92,7 +94,19 @@ class EncryptionUtils {
 
                 val keyPair = EncryptionUtils().generateX25519Keys()
                 val publicKey = keyPair.keyPair.public.toRaw32Bytes()
-                val request = sessionId + publicKey + timestamp
+
+                val paddedAddress = if (address.getFullE164AddressAsByteArray.size < 15)
+                    (
+                            "0".repeat(15 - address.getFullE164AddressAsByteArray.size) +
+                            String(address.getFullE164AddressAsByteArray)
+                    ).encodeToByteArray()
+                else address.getFullE164AddressAsByteArray
+
+                val request = byteArrayOf(REQUEST_TYPE.REQUEST.value.toByte()) +
+                        sessionId +
+                        publicKey +
+                        paddedAddress +
+                        timestamp
 
                 val sc = SecureConversation(
                     type = SecureConversationType.REQUESTED.value,
@@ -111,10 +125,21 @@ class EncryptionUtils {
                 return Pair(sc, request)
             }
 
-            fun isIncomingRequest(data: ByteArray) : Boolean{
-                return data.size == HANDSHAKE_REQ_SIZE && data.takeLast(8).toByteArray().run {
-                    isValidTimestampWithinHours(MAX_VALID_HOURS)
-                }
+            fun isIncomingRequest( data: ByteArray, ) : Boolean{
+                return data.size == HANDSHAKE_REQ_SIZE &&
+                        data[0].toInt() == REQUEST_TYPE.REQUEST.value &&
+                        data.takeLast(23).toByteArray().run {
+                            // Checking address here
+                            val ownAddress = String(take(15).toByteArray(), Charsets.UTF_8)
+                                .trimStart('0')
+                                .run { "+$this" }
+                            val phoneNumberUtil = PhoneNumberUtil.getInstance()
+                            phoneNumberUtil
+                                .isValidNumber(phoneNumberUtil.parse(ownAddress, null)) &&
+                                    data.takeLast(8)
+                                        .toByteArray()
+                                        .isValidTimestampWithinHours(MAX_VALID_HOURS)
+                        }
             }
 
 
@@ -126,17 +151,23 @@ class EncryptionUtils {
                 address: Addresses,
                 data: ByteArray,
             ) : SecureConversation {
-                val sessionId = data.take(16).toByteArray()
-                val timestamp = data.takeLast(8).toByteArray()
+                val sessionId = data.copyOfRange(1, 17)
+                val (ownAddress, timestamp) = data.takeLast(23).toByteArray().run {
+                    val incomingAddress = String(take(15).toByteArray(), Charsets.UTF_8)
+                        .trimStart('0')
+                        .run { "+$this" }
+                    incomingAddress to takeLast(8).toByteArray()
+                }
                 if (!timestamp.isValidTimestampWithinHours(MAX_VALID_HOURS)) {
                     throw IllegalArgumentException("Invalid timestamp")
                 }
-                val peerPublicKey = data.copyOfRange(16, 16 + 32)
+                val peerPublicKey = data.copyOfRange(17, 49)
 
                 val sc = SecureConversation(
                     type = SecureConversationType.ACKNOWLEDGE.value,
                     sessionId = sessionId,
                     address = address.getFullE164Address,
+                    ownAddress = ownAddress,
                     timestamp = timestamp,
                     privateKey = ByteArray(0),
                     publicKey = ByteArray(0),
@@ -169,15 +200,24 @@ class EncryptionUtils {
                         saltData = secureConversation.timestamp
                     )
 
-                    val response = secureConversation.sessionId +
-                            keypair.keyPair.public.toRaw32Bytes()
+                    val address = secureConversation.address.trim('+')
+
+                    val paddedAddress = if (address.length < 15)
+                        ("0".repeat(15 - address.length) + address).encodeToByteArray()
+                    else address.encodeToByteArray()
+
+                    val response = byteArrayOf(REQUEST_TYPE.ACKNOWLEDGE.value.toByte()) +
+                            secureConversation.sessionId +
+                            keypair.keyPair.public.toRaw32Bytes() +
+                            paddedAddress +
+                            secureConversation.timestamp
 
                     val database = Datastore.getDatastore(context)
-                    database.secureConversationDao().update(
+                    database.secureConversationDao().insert(
                         secureConversation.apply {
                             this.privateKey = keypair.keyPair.private.toRaw32Bytes()
                             this.publicKey = keypair.keyPair.public.toRaw32Bytes()
-                            this.type = SecureConversationType.ACKNOWLEDGED.value
+                            this.type = SecureConversationType.OOB_REQUIRED.value
                             this.sharedSecret = sharedSecret.encoded
                         }
                     )
@@ -192,14 +232,27 @@ class EncryptionUtils {
                 address: Addresses,
                 data: ByteArray,
             ): ByteArray? {
-                if (data.size != HANDSHAKE_ACK_SIZE)
+                if (data.size != HANDSHAKE_ACK_SIZE || data[0].toInt() != REQUEST_TYPE.ACKNOWLEDGE.value)
                     return null
 
-                val sessionId = data.take(16).toByteArray()
+                val timestamp = data.takeLast(8).toByteArray()
+                if (!timestamp.isValidTimestampWithinHours(MAX_VALID_HOURS))
+                    return null
+
+                if (!data.takeLast(23).toByteArray().run {
+                    // Checking address here
+                    val ownAddress = String(take(15).toByteArray(), Charsets.UTF_8)
+                        .trimStart('0')
+                        .run { "+$this" }
+                    val phoneNumberUtil = PhoneNumberUtil.getInstance()
+                    phoneNumberUtil.isValidNumber(phoneNumberUtil.parse(ownAddress, null))
+                }) return null
+
+                val sessionId = data.copyOfRange(1, 17)
                 return if (
                     Datastore.getDatastore(context)
                         .secureConversationDao()
-                        .isPresent(sessionId, address.getFullE164Address)
+                        .isPresent(sessionId, address.getFullE164Address, timestamp)
                     ) sessionId
                 else null
             }
@@ -212,13 +265,27 @@ class EncryptionUtils {
                 response: ByteArray,
                 secureConversation: SecureConversation,
             ) : SecureConversation{
-                val sessionId = response.take(16).toByteArray()
+                val sessionId = response.copyOfRange(1, 17)
 
                 require(sessionId.contentEquals(secureConversation.sessionId)) { "Session ID does not match" }
 
-                val pc = 16 + 32
-                val peerPublicKey = response.copyOfRange(16, pc)
+                val peerPublicKey = response.copyOfRange(17, 49)
                 require(peerPublicKey.size == 32) { "Peer public key should be 32 bytes longs" }
+
+                val ownAddress = response.copyOfRange(49, 64).run {
+                    String(this, Charsets.UTF_8)
+                        .trimStart('0')
+                        .run{ "+$this" }
+                }
+                val phoneNuUtils = PhoneNumberUtil.getInstance()
+                require(phoneNuUtils
+                    .isValidNumber(
+                        phoneNuUtils
+                            .parse(ownAddress, null)
+                    )
+                ) {
+                    "Valid phone number required!"
+                }
 
                 val encryptionUtils = EncryptionUtils()
 
@@ -233,12 +300,14 @@ class EncryptionUtils {
                     saltData = secureConversation.timestamp
                 )
 
-                Datastore.getDatastore(context).secureConversationDao().update(
-                    secureConversation.apply{
-                        this.peerPublicKey = peerPublicKey
-                        this.type = SecureConversationType.ACKNOWLEDGED.value
-                    }.copy( sharedSecret = sharedSecret.encoded )
-                )
+                secureConversation.peerPublicKey = peerPublicKey
+                secureConversation.type = SecureConversationType.OOB_REQUIRED.value
+                secureConversation.ownAddress = ownAddress
+                secureConversation.sharedSecret = sharedSecret.encoded
+
+                Datastore.getDatastore(context)
+                    .secureConversationDao()
+                    .insert(secureConversation)
 
                 return secureConversation
             }
@@ -246,29 +315,32 @@ class EncryptionUtils {
             /**
              * Both party do an OOB check
              */
-            fun generateOobVerification(
-                requesterPublicKey: ByteArray,
-                recipientPublicKey: ByteArray,
-                requesterAddress: ByteArray,
-                recipientAddress: ByteArray,
-            ) : ByteArray {
+            fun generateOobVerification( secureConversation: SecureConversation, ) : ByteArray {
+                val requesterPublicKey = if (secureConversation.isRequester)
+                    secureConversation.publicKey
+                else secureConversation.peerPublicKey ?: throw Exception("No peer public key")
+
+                val recipientPublicKey = if (secureConversation.isRequester)
+                    secureConversation.peerPublicKey ?: throw Exception("No peer public key")
+                else secureConversation.publicKey
+
+                val requesterAddress = if (secureConversation.isRequester)
+                    secureConversation.ownAddress ?: throw Exception("Own address not found")
+                else secureConversation.address
+
+                val recipientAddress = if (secureConversation.isRequester)
+                    secureConversation.address
+                else secureConversation.ownAddress ?: throw Exception("Own address not found")
+
                 return MessageDigest
                     .getInstance("SHA-256")
                     .digest(
                         OOB_INFO.toByteArray() +
                                 requesterPublicKey +
                                 recipientPublicKey +
-                                requesterAddress +
-                                recipientAddress
+                                requesterAddress.encodeToByteArray() +
+                                recipientAddress.encodeToByteArray()
                     )
-            }
-
-            fun save(
-                context: Context,
-                secureConversation: SecureConversation
-            ) {
-                Datastore.getDatastore(context).secureConversationDao()
-                    .insert(secureConversation)
             }
         }
     }
@@ -442,6 +514,16 @@ class EncryptionUtils {
         private const val KEY_ALGORITHM = "ChaCha20"
         private const val NONCE_SIZE_BYTES = 12
         private const val OOB_INFO = "DekuSMS-OOB-v1"
+
+        fun hashTo60Digits(hash: ByteArray): String {
+            require(hash.isNotEmpty()) { "Hash byte array must not be empty" }
+
+            val digits = BigInteger(1, hash).toString(10)
+            return when {
+                digits.length >= 60 -> digits.take(60)
+                else -> digits.padStart(60, '0')
+            }
+        }
     }
 
 }
