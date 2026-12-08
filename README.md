@@ -1,15 +1,40 @@
-# DekuSMS
+
+<div align="center">
+  <img src="./DekuSMS-Icon-Default.svg" alt="DekuSMS logo" width="20%">
+ 
+
+  <p>
+    <a href="https://github.com/dekusms/DekuSMS-Android/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dekusms/DekuSMS-Android?style=flat-square&color=001871"></a>
+    <a href="./LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/github/license/dekusms/DekuSMS-Android?style=flat-square&color=001871"></a>
+    <a href="https://github.com/dekusms/DekuSMS-Android/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/dekusms/DekuSMS-Android?style=flat-square&color=001871"></a>
+    <a href="https://github.com/dekusms/DekuSMS-Android/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/dekusms/DekuSMS-Android/total?style=flat-square&color=001871"></a>
+  </p>
+
+  <p>
+    <a href="https://t.me/deku_sms"><img alt="Telegram channel" src="https://img.shields.io/badge/Telegram-Channel-1A7D6C?style=flat-square&logo=telegram&logoColor=white"></a>
+    <a href="https://dekusms.com/"><img alt="Website" src="https://img.shields.io/badge/Website-dekusms.com-1A7D6C?style=flat-square"></a>
+    <a href="https://docs.smswithoutborders.com/"><img alt="Documentation" src="https://img.shields.io/badge/Docs-smswithoutborders-1A7D6C?style=flat-square"></a>
+  </p>
+
+
+<h1> DekuSMS </h1>
+
 --------
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/com.afkanerd.deku/)
-[<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
-     alt="Get it on Google Play"
-     height="80">](https://play.google.com/store/apps/details?id=com.afkanerd.deku)
 
-![deku-sms-screenshots](https://github.com/user-attachments/assets/17cf85c1-adff-4a1f-85d6-3a2d864e61a8)
 
-<b>Contents</b>
+  <p>
+    <a href="https://f-droid.org/packages/com.afkanerd.deku/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
+    <a href="https://play.google.com/store/apps/details?id=com.afkanerd.deku"><img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png" alt="Get it on Google Play" height="80"></a>
+  </p>
+
+  <p>
+   <img src="./DekuSMS-Banner.png" alt="Backup" width="100%">
+  </p>
+</div>
+
+
+
+## <b>Contents</b>
 
 [About](#about)
 
