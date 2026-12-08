@@ -7,19 +7,25 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.afkanerd.deku.Datastore
 import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils
 import com.afkanerd.deku.DefaultSMS.data.models.SecureConversation
+import com.afkanerd.deku.DefaultSMS.data.models.SecureConversationType
 import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
+import com.afkanerd.smswithoutborders_libsmsmms.ui.components.ConversationType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.cache
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 
 class SecureConversationViewModel: ViewModel() {
     private val _oobCodes = MutableStateFlow("")
     val oobCodes = _oobCodes.asStateFlow()
+
+    private val _requestType = MutableStateFlow<Map<Long, EncryptionUtils.Handshake.REQUEST_TYPE>?>(null)
+    val requestType = _requestType.asStateFlow()
 
     fun get(
         context: Context,
@@ -114,6 +120,22 @@ class SecureConversationViewModel: ViewModel() {
             Datastore.getDatastore(context)
                 .secureConversationDao()
                 .insert(secureConversation)
+        }
+    }
+
+    fun getRequestType(
+        context: Context,
+        conversationId: Long,
+        address: Addresses,
+        data: ByteArray,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val type = EncryptionUtils.Handshake.getRequestType(context, address, data)
+            type?.let {
+                _requestType.update {
+                    it?.plus(conversationId to type) ?: mapOf(conversationId to type)
+                }
+            }
         }
     }
 }

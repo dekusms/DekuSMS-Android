@@ -291,8 +291,8 @@
     <string name="this_message_failed_to_send">This message failed to send.</string>
     <string name="try_again">Try Again</string>
     <string name="request">Send request</string>
-    <string name="secure_communication_requested">-- Secure communication request sent --</string>
-    <string name="secure_communications_request_received">-- Secure communications request received --</string>
+    <string name="secure_communication_requested">Secure communication request sent</string>
+    <string name="secure_communications_request_received">Secure communications request received</string>
     <string name="secured">Secured</string>
     <string name="search_messages">Search messages</string>
     <string name="open_menu">Open menu</string>
@@ -477,5 +477,8 @@
     <string name="to_verify_end_to_end_encryption_with_compare_he_numbers_above_with_their_device_you_can_also_scan_the_code_on_their_device">To verify end-to-end encryption with %1$s, compare he numbers above with their device. You can also scan the code on their device.</string>
     <string name="camera_permission_is_required_to_scan_qr_codes">Camera permission is required to scan QR codes.</string>
     <string name="cancel_verification">Cancel verification</string>
+    <string name="communication_is_now_secure">Communication is now secure!</string>
+    <string name="secure_communications_accepted">Secure communications accepted!</string>
+    <string name="secure_communications_accepted_and_sent">Secure communications accepted and sent</string>
 
 </resources>

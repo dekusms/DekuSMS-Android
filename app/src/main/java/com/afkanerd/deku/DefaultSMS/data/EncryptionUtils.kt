@@ -85,6 +85,19 @@ class EncryptionUtils {
             }
         }
 
+        fun getRequestType(
+            context: Context,
+            address: Addresses,
+            data: ByteArray
+        ): REQUEST_TYPE? {
+            if (isIncomingRequest( data, ignoreTimestamp = true))
+                return REQUEST_TYPE.REQUEST
+            else if (isAckResponse(context, address, data, ignoreTimestamp = true) != null)
+                return REQUEST_TYPE.ACKNOWLEDGE
+
+            return null
+        }
+
         fun makeRequest(
             context: Context,
             address: Addresses,
@@ -129,21 +142,35 @@ class EncryptionUtils {
             return Pair(sc, request)
         }
 
-        fun isIncomingRequest(data: ByteArray) : Boolean{
-            return data.size == HANDSHAKE_REQ_SIZE &&
-                    data[0].toInt() == REQUEST_TYPE.REQUEST.value &&
-                    data.takeLast(23).toByteArray().run {
-                        // Checking address here
-                        val ownAddress = String(take(15).toByteArray(), Charsets.UTF_8)
-                            .trimStart('0')
-                            .run { "+$this" }
-                        val phoneNumberUtil = PhoneNumberUtil.getInstance()
-                        phoneNumberUtil
-                            .isValidNumber(phoneNumberUtil.parse(ownAddress, null)) &&
-                                data.takeLast(8)
-                                    .toByteArray()
-                                    .isValidTimestampWithinHours(MAX_VALID_HOURS)
-                    }
+        fun isIncomingRequest(
+            data: ByteArray,
+            ignoreTimestamp: Boolean = false
+        ) : Boolean{
+            if (data.size != HANDSHAKE_REQ_SIZE)
+                return false
+
+            if (data[0].toInt() != REQUEST_TYPE.REQUEST.value)
+                return false
+
+            data.takeLast(23).toByteArray().run {
+                // Checking address here
+                val ownAddress = String(take(15).toByteArray(), Charsets.UTF_8)
+                    .trimStart('0')
+                    .run { "+$this" }
+                val phoneNumberUtil = PhoneNumberUtil.getInstance()
+                val validNumber = phoneNumberUtil
+                    .isValidNumber(phoneNumberUtil.parse(ownAddress, null))
+
+                if (!validNumber)
+                    return false
+
+                if (!ignoreTimestamp) {
+                    return data.takeLast(8)
+                        .toByteArray()
+                        .isValidTimestampWithinHours(MAX_VALID_HOURS)
+                }
+                return true
+            }
         }
 
 
@@ -235,13 +262,16 @@ class EncryptionUtils {
             context: Context,
             address: Addresses,
             data: ByteArray,
+            ignoreTimestamp: Boolean = false
         ): ByteArray? {
             if (data.size != HANDSHAKE_ACK_SIZE || data[0].toInt() != REQUEST_TYPE.ACKNOWLEDGE.value)
                 return null
 
             val timestamp = data.takeLast(8).toByteArray()
-            if (!timestamp.isValidTimestampWithinHours(MAX_VALID_HOURS))
-                return null
+            if (!ignoreTimestamp) {
+                if (!timestamp.isValidTimestampWithinHours(MAX_VALID_HOURS))
+                    return null
+            }
 
             if (!data.takeLast(23).toByteArray().run {
                     // Checking address here

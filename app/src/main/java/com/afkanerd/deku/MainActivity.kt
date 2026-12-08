@@ -30,7 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.window.layout.WindowInfoTracker
 import com.afkanerd.deku.DefaultSMS.AboutActivity
 import com.afkanerd.deku.DefaultSMS.ui.SecureConversationComposable
-import com.afkanerd.deku.DefaultSMS.ui.components.KeyExchangeType
+import com.afkanerd.deku.DefaultSMS.ui.components.ConversationIsKey
 import com.afkanerd.deku.DefaultSMS.ui.viewModels.SecureConversationViewModel
 import com.afkanerd.deku.RemoteListeners.Models.RemoteListener.RemoteListenerQueuesViewModel
 import com.afkanerd.deku.RemoteListeners.Models.RemoteListener.RemoteListenersViewModel
@@ -169,7 +169,7 @@ class MainActivity : AppCompatActivity(){
                                             )
                                         },
                                         conversationsCustomDataView = {
-                                            KeyExchangeType(it)
+                                            ConversationIsKey(it, secureConversationViewModel)
                                         },
                                         conversationsViewModel = conversationViewModel,
                                         isDefault = isDefault,

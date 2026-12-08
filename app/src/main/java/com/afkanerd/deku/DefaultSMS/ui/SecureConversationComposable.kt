@@ -121,6 +121,7 @@ fun SecureConversationComposable(
                     true,
                     secureConversation
                 )
+                customConversationsViewModel.setTrigger(false)
             },
             onCancelVerification = {
                 secureConversationViewModel.updateVerification(

@@ -9,7 +9,8 @@ enum class SecureConversationType(val value: Int) {
     REQUESTED(2),
     ACKNOWLEDGE(3),
     ACKNOWLEDGED(4),
-    OOB_REQUIRED(5);
+    OOB_REQUIRED(5),
+    OOB_CONFIRMED(6);
 
     companion object {
         private val map = entries.associateBy(SecureConversationType::value)
