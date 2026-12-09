@@ -1,5 +1,32 @@
 <resources>
     <string name="app_name" translatable="false">Deku SMS</string>
+    <string name="otp_notification_from">OTP od %1$s</string>
+    <string name="otp_notification_copy">Kopiuj OTP</string>
+    <string name="otp_notification_never_share">Nigdy nie udostępniaj tego OTP</string>
+    <string name="sms_classifier_title">Skrzynka odbiorcza</string>
+    <string name="sms_classifier_otps">OTP</string>
+    <string name="sms_classifier_spam">Spam</string>
+    <string name="sms_classifier_spam_alerts">Ostrzeżenia</string>
+    <string name="sms_classifier_regular">Zwykłe</string>
+    <string name="sms_classifier_all">Wszystkie</string>
+    <string name="sms_classifier_search">Szukaj wiadomości</string>
+    <string name="sms_classifier_new_message">Nowa wiadomość</string>
+    <string name="sms_classifier_threads">Lista rozmów</string>
+    <string name="sms_classifier_settings">Ustawienia</string>
+    <string name="sms_classifier_otp_subtitle">Ostatnie kody OTP z wiadomości</string>
+    <string name="sms_classifier_spam_subtitle">Wiadomości, które mogą być spamem. Sprawdź je przed działaniem.</string>
+    <string name="sms_classifier_no_messages">Brak wiadomości w tej kategorii.</string>
+    <string name="sms_classifier_no_search_results">Brak wiadomości pasujących do wyszukiwania.</string>
+    <string name="sms_classifier_unknown_sender">Nieznany nadawca</string>
+    <string name="sms_classifier_unread">Nieprzeczytana</string>
+    <string name="sms_classifier_otp_label">OTP</string>
+    <string name="sms_classifier_never_share">Nigdy nie udostępniaj tego OTP</string>
+    <string name="sms_classifier_copy_otp">Kopiuj OTP</string>
+    <string name="sms_classifier_potential_spam">Możliwy spam</string>
+    <string name="sms_classifier_load_older">Wczytaj starsze wiadomości</string>
+    <string name="sms_classifier_permission_required">Dostęp do SMS jest wymagany. Ustaw Deku SMS jako domyślną aplikację SMS i przyznaj uprawnienie do SMS.</string>
+    <string name="sms_classifier_query_failed">Nie udało się wczytać wiadomości: %1$s</string>
+    <string name="sms_classifier_copied">Skopiowano OTP</string>
     <string name="privacy_policy_url" translatable="false">https://smswithoutborders.com/privacy-policy</string>
     <string name="incoming_messages_channel_name">Przychodzące Wiadomości</string>
     <string name="running_gateway_clients_channel_name" translatable="false">Running Gateway Listeners</string>

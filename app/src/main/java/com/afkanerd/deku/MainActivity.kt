@@ -30,6 +30,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.window.layout.WindowInfoTracker
 import com.afkanerd.deku.DefaultSMS.AboutActivity
 import com.afkanerd.deku.DefaultSMS.ui.SecureConversationComposable
+import com.afkanerd.deku.DefaultSMS.ui.ClassifierBottomTab
+import com.afkanerd.deku.DefaultSMS.ui.SmsClassifierBottomNavigation
+import com.afkanerd.deku.DefaultSMS.ui.SmsClassifierScreen
+import com.afkanerd.deku.DefaultSMS.data.SmsMessageCategory
 import com.afkanerd.deku.DefaultSMS.ui.components.KeyExchangeType
 import com.afkanerd.deku.DefaultSMS.ui.viewModels.SecureConversationViewModel
 import com.afkanerd.deku.RemoteListeners.Models.RemoteListener.RemoteListenerQueuesViewModel
@@ -164,8 +168,40 @@ class MainActivity : AppCompatActivity(){
                                         },
                                         conversationsViewModel = conversationViewModel,
                                         isDefault = isDefault,
-                                        appName = stringResource(R.string.app_name)
+                                        appName = stringResource(R.string.app_name),
+                                        customStartDestination = if (isDefault) {
+                                            ClassifierInboxScreen
+                                        } else {
+                                            null
+                                        },
+                                        customBottomBar = {
+                                            SmsClassifierBottomNavigation(
+                                                navController,
+                                                ClassifierBottomTab.INBOX,
+                                            )
+                                        },
                                     ) {
+                                        composable<ClassifierInboxScreen> {
+                                            SmsClassifierScreen(
+                                                navController = navController,
+                                                initialCategory = SmsMessageCategory.ALL,
+                                                selectedTab = ClassifierBottomTab.INBOX,
+                                            )
+                                        }
+                                        composable<ClassifierOtpScreen> {
+                                            SmsClassifierScreen(
+                                                navController = navController,
+                                                initialCategory = SmsMessageCategory.OTP,
+                                                selectedTab = ClassifierBottomTab.OTP,
+                                            )
+                                        }
+                                        composable<ClassifierSpamScreen> {
+                                            SmsClassifierScreen(
+                                                navController = navController,
+                                                initialCategory = SmsMessageCategory.SPAM,
+                                                selectedTab = ClassifierBottomTab.SPAM,
+                                            )
+                                        }
                                         composable<RemoteListenersQueuesScreen> {
                                             RMQQueuesComposable(
                                                 remoteListenersViewModel = remoteListenersViewModel,

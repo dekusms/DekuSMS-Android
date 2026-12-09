@@ -6,6 +6,9 @@ import android.content.Intent
 import android.provider.Telephony
 import android.widget.Toast
 import com.afkanerd.deku.DefaultSMS.ui.viewModels.SecureConversationViewModel
+import com.afkanerd.deku.DefaultSMS.data.SmsClassifier
+import com.afkanerd.deku.DefaultSMS.data.SmsMessageCategory
+import com.afkanerd.deku.DefaultSMS.receivers.notifyOtp
 import com.afkanerd.deku.MainActivity
 import com.afkanerd.deku.Forwarder.ui.viewModels.GatewayServerViewModel
 import com.afkanerd.lib_smsmms_android.R
@@ -63,11 +66,29 @@ class SmsMmsNotificationReceiver: BroadcastReceiver() {
 
                                     GatewayServerViewModel().route(context, conversation)
 
-                                    context.notify(
-                                        conversation = conversation,
-                                        cls = cls,
-                                        self = self,
-                                    )
+                                    val otpCode = if (
+                                        !self &&
+                                        type == NotificationTxType.TEXT.name &&
+                                        conversation.sms_data == null
+                                    ) {
+                                        SmsClassifier.classify(
+                                            conversation.sms?.body.orEmpty(),
+                                        ).takeIf {
+                                            it.category == SmsMessageCategory.OTP
+                                        }?.otpCode
+                                    } else {
+                                        null
+                                    }
+
+                                    if (otpCode != null) {
+                                        context.notifyOtp(conversation, otpCode)
+                                    } else {
+                                        context.notify(
+                                            conversation = conversation,
+                                            cls = cls,
+                                            self = self,
+                                        )
+                                    }
                                 }
                             }
                         }

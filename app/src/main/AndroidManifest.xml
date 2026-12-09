@@ -135,6 +135,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".receivers.CopyOtpReceiver"
+            android:exported="false" />
+
     </application>
 
 
