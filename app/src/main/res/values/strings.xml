@@ -480,5 +480,6 @@
     <string name="communication_is_now_secure">Communication is now secure!</string>
     <string name="secure_communications_accepted">Secure communications accepted!</string>
     <string name="secure_communications_accepted_and_sent">Secure communications accepted and sent</string>
+    <string name="remove_secure_texting">Remove secure texting</string>
 
 </resources>

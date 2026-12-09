@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -56,7 +57,8 @@ fun OobVerificationView(
     isVerified: Boolean,
     onClickQr: () -> Unit,
     onMarkAsVerified: () -> Unit,
-    onCancelVerification: () -> Unit
+    onCancelVerification: () -> Unit,
+    onRemoveSecureTexting: () -> Unit,
 ) {
     val qrBitmap = remember(oobCodes) {
         generateQrBitmap(oobCodes, sizePx = 512)?.asImageBitmap()
@@ -121,6 +123,31 @@ fun OobVerificationView(
             modifier = Modifier.padding(16.dp),
             textAlign = TextAlign.Center
         )
+
+        Spacer(Modifier.size(16.dp))
+
+        Button(
+            onClick = onRemoveSecureTexting,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error
+            )
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    painterResource(R.drawable.ic_alert),
+                    "",
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.size(16.dp))
+                Text(
+                    stringResource(R.string.remove_secure_texting),
+                    color = MaterialTheme.colorScheme.onError
+                )
+            }
+        }
     }
 }
 
@@ -214,7 +241,7 @@ fun OobVerificationView_preview() {
             onClickQr = {},
             onMarkAsVerified = {},
             onCancelVerification = {}
-        )
+        ){}
     }
 }
 
@@ -233,6 +260,6 @@ fun OobVerificationView_Verified_preview() {
             onClickQr = {},
             onMarkAsVerified = {},
             onCancelVerification = {}
-        )
+        ){}
     }
 }

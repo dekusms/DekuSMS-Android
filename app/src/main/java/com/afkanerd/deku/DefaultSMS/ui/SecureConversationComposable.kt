@@ -31,6 +31,7 @@ fun SecureConversationComposable(
 
     val oobCodes by secureConversationViewModel.oobCodes.collectAsStateWithLifecycle()
     var isVerified by remember { mutableStateOf(false) }
+    var manualClose by remember { mutableStateOf(false) }
 
     address?.let { address ->
         val secureConversation by secureConversationViewModel
@@ -48,7 +49,7 @@ fun SecureConversationComposable(
                 if (
                     (scType == SecureConversationType.ACKNOWLEDGE ||
                     scType == SecureConversationType.OOB_REQUIRED) &&
-                    !isVerified
+                    !isVerified && !manualClose
                 ) {
                     customConversationsViewModel.setTrigger(true)
                 }
@@ -66,7 +67,10 @@ fun SecureConversationComposable(
             displayMode = displayMode,
             oobCodes = oobCodes,
             isVerified = isVerified,
-            dismissCallback = { customConversationsViewModel.setTrigger(false) },
+            dismissCallback = {
+                customConversationsViewModel.setTrigger(false)
+                manualClose = true
+            },
             simCardChanger = { sim ->
                 customConversationsViewModel.setConversationSubscriptionId(sim.subscriptionId.toLong())
             },
@@ -130,6 +134,12 @@ fun SecureConversationComposable(
                     secureConversation
                 )
             },
+            onRemoveSecureTexting = {
+                secureConversationViewModel.cancelRequest(
+                    context,
+                    address
+                )
+            }
         )
     }
 }

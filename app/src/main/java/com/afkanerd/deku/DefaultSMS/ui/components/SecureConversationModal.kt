@@ -78,7 +78,8 @@ fun SecureRequestAcceptModal(
     onCancelCallback: () -> Unit,
     onOobMarkedAsVerified: () -> Unit,
     onOobScanned: (String) -> Unit,
-    onCancelVerification: () -> Unit
+    onCancelVerification: () -> Unit,
+    onRemoveSecureTexting: () -> Unit
 ) {
     val state = rememberModalBottomSheetState(
         skipPartiallyExpanded = true // Forces the sheet to render fully open
@@ -130,7 +131,8 @@ fun SecureRequestAcceptModal(
                                 isVerified = isVerified,
                                 onClickQr = { showQrCode = true },
                                 onMarkAsVerified = onOobMarkedAsVerified,
-                                onCancelVerification = onCancelVerification
+                                onCancelVerification = onCancelVerification,
+                                onRemoveSecureTexting = onRemoveSecureTexting
                             )
                         }
                         SecureConversationType.ACKNOWLEDGED -> {
