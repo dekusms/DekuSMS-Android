@@ -28,7 +28,6 @@ fun Context.notifyOtp(conversation: Conversations, otpCode: String) {
     val address = conversation.sms?.address ?: return
     val threadId = conversation.sms?.thread_id ?: return
     val sender = retrieveContactName(address) ?: address
-    val body = conversation.sms?.body.orEmpty()
     NotificationsInitializer.create(this)
     val copyIntent = PendingIntent.getBroadcast(
         this,
@@ -47,7 +46,6 @@ fun Context.notifyOtp(conversation: Conversations, otpCode: String) {
     val expandedView = RemoteViews(packageName, R.layout.notification_otp_expanded).apply {
         setTextViewText(R.id.otp_notification_sender, getString(R.string.otp_notification_from, sender))
         setTextViewText(R.id.otp_notification_code, otpCode)
-        setTextViewText(R.id.otp_notification_body, body)
         setOnClickPendingIntent(R.id.otp_notification_copy, copyIntent)
     }
     val notification = getNotificationBuilder(

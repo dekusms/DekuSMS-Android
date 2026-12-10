@@ -284,6 +284,7 @@ fun SmsClassifierScreen(
                     items(visibleMessages, key = { it.id }) { message ->
                         ClassifiedSmsCard(
                             message = message,
+                            compactOtp = selectedTab != ClassifierBottomTab.OTP,
                             onOpen = {
                                 navController.navigate(
                                     ConversationsScreenNav(
@@ -368,6 +369,7 @@ private fun CategoryChip(
 @Composable
 private fun ClassifiedSmsCard(
     message: ClassifiedSms,
+    compactOtp: Boolean,
     onOpen: () -> Unit,
     onCopy: (String) -> Unit,
 ) {
@@ -413,45 +415,87 @@ private fun ClassifiedSmsCard(
 
             when (message.classification.category) {
                 SmsMessageCategory.OTP -> {
-                    Text(
-                        text = stringResource(R.string.sms_classifier_otp_label),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = message.classification.otpCode.orEmpty(),
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        fontSize = 38.sp,
-                        letterSpacing = 4.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(R.string.sms_classifier_never_share),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = message.body,
-                        modifier = Modifier.padding(top = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Button(
-                        onClick = {
-                            message.classification.otpCode?.let(onCopy)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = androidx.compose.ui.graphics.Color(0xFF4A90E2),
-                        ),
-                    ) {
-                        Text(stringResource(R.string.sms_classifier_copy_otp))
+                    if (compactOtp) {
+                        Text(
+                            text = message.body,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = message.classification.otpCode.orEmpty(),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 2.sp,
+                            )
+                            Button(
+                                onClick = {
+                                    message.classification.otpCode?.let(onCopy)
+                                },
+                                contentPadding = PaddingValues(
+                                    horizontal = 14.dp,
+                                    vertical = 4.dp,
+                                ),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = androidx.compose.ui.graphics.Color(0xFF4A90E2),
+                                ),
+                            ) {
+                                Text(stringResource(R.string.sms_classifier_copy_otp))
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.sms_classifier_otp_label),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = message.classification.otpCode.orEmpty(),
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            fontSize = 38.sp,
+                            letterSpacing = 4.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = stringResource(R.string.sms_classifier_never_share),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = message.body,
+                            modifier = Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Button(
+                            onClick = {
+                                message.classification.otpCode?.let(onCopy)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = androidx.compose.ui.graphics.Color(0xFF4A90E2),
+                            ),
+                        ) {
+                            Text(stringResource(R.string.sms_classifier_copy_otp))
+                        }
                     }
                 }
                 SmsMessageCategory.SPAM -> {
