@@ -1,0 +1,4 @@
+<resources>
+    <color name="otp_notification_primary_text">#F9F9FF</color>
+    <color name="otp_notification_secondary_text">#C4C6D0</color>
+</resources>

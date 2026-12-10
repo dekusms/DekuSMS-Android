@@ -1,4 +1,7 @@
 <resources>
+    <color name="otp_notification_blue">#4A90E2</color>
+    <color name="otp_notification_primary_text">#191C20</color>
+    <color name="otp_notification_secondary_text">#44474E</color>
     <color name="md_theme_primary">#415F91</color>
     <color name="md_theme_onPrimary">#FFFFFF</color>
     <color name="md_theme_primaryContainer">#D6E3FF</color>

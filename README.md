@@ -36,6 +36,9 @@ Credits to the new logo goes to: [Erenye4g3r](https://github.com/Erenye4g3r)
 
 [Ability to use mobile phone as an SMS Gateway to send messages from the cloud](#sms_gateway)
 
+## SMS inbox classification
+DekuSMS can separate likely one-time passwords (OTPs), regular messages, and potential spam in its inbox. OTP codes are shown prominently with copy controls in the inbox and in incoming-message notifications. Spam detection is a local keyword heuristic: it only organizes messages and does not block or delete them. Classification runs when the inbox is opened or refreshed, not as a background polling task, and the original SMS messages remain in Android's SMS inbox.
+
 ## <a name="e2e_encryption"></a> End to End Encryption
 DekuSMS supports end to end encryption (with Perfect Forward Secrecry - PFS). For the feature to work, both users need to be using DekuSMS as their default SMS app; This is because DekuSMS uses customed data structures for perfoming handshakes and encryptions. This methods are not built into other SMS apps and for those who can support it, they will most likely build a custom data structure for themselves. Willing to discuss with other SMS apps and developers for a unified FOSS protocol for e2ee SMS messaging - starting with Android.
 

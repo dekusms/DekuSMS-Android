@@ -24,3 +24,12 @@ object GatewayClientsListScreen
 
 @Serializable
 object GatewayClientsSettingsScreen
+
+@Serializable
+object ClassifierInboxScreen
+
+@Serializable
+object ClassifierOtpScreen
+
+@Serializable
+object ClassifierSpamScreen

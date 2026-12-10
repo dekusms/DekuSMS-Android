@@ -1,5 +1,32 @@
 <resources>
     <string name="app_name" translatable="false">Deku SMS</string>
+    <string name="otp_notification_from">OTP from %1$s</string>
+    <string name="otp_notification_copy">Copy OTP</string>
+    <string name="otp_notification_never_share">Never share this OTP</string>
+    <string name="sms_classifier_title">Inbox</string>
+    <string name="sms_classifier_otps">OTPs</string>
+    <string name="sms_classifier_spam">Spam</string>
+    <string name="sms_classifier_spam_alerts">Scam alerts</string>
+    <string name="sms_classifier_regular">Regular</string>
+    <string name="sms_classifier_all">All</string>
+    <string name="sms_classifier_search">Search messages</string>
+    <string name="sms_classifier_new_message">New message</string>
+    <string name="sms_classifier_threads">Conversation list</string>
+    <string name="sms_classifier_settings">Settings</string>
+    <string name="sms_classifier_otp_subtitle">Recent OTPs from your messages</string>
+    <string name="sms_classifier_spam_subtitle">Messages that may be spam. Review before taking action.</string>
+    <string name="sms_classifier_no_messages">No messages in this category.</string>
+    <string name="sms_classifier_no_search_results">No messages match your search.</string>
+    <string name="sms_classifier_unknown_sender">Unknown sender</string>
+    <string name="sms_classifier_unread">Unread</string>
+    <string name="sms_classifier_otp_label">OTP</string>
+    <string name="sms_classifier_never_share">Never share this OTP</string>
+    <string name="sms_classifier_copy_otp">Copy OTP</string>
+    <string name="sms_classifier_potential_spam">Potential spam</string>
+    <string name="sms_classifier_load_older">Load older messages</string>
+    <string name="sms_classifier_permission_required">SMS inbox access is required. Set Deku SMS as your default SMS app and grant SMS permission to view messages.</string>
+    <string name="sms_classifier_query_failed">Could not load messages: %1$s</string>
+    <string name="sms_classifier_copied">OTP copied</string>
     <string name="privacy_policy_url" translatable="false">https://smswithoutborders.com/privacy-policy</string>
     <string name="incoming_messages_channel_name">Incoming Messages</string>
     <string name="running_gateway_clients_channel_name" translatable="false">Running Gateway Listeners</string>
