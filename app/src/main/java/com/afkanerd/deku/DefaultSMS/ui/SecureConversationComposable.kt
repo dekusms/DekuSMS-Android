@@ -18,16 +18,15 @@ import com.afkanerd.smswithoutborders_libsmsmms.ui.viewModels.CustomsConversatio
 
 @Composable
 fun SecureConversationComposable(
-    customConversationsViewModel: CustomsConversationsViewModel,
     conversationsViewModel: ConversationsViewModel,
     secureConversationViewModel: SecureConversationViewModel
 ) {
     val context = LocalContext.current
 
-    val showModal by customConversationsViewModel.triggerRequested.collectAsStateWithLifecycle()
-    val address by customConversationsViewModel.address.collectAsStateWithLifecycle()
-    val subscriptionId by customConversationsViewModel.subscriptionId.collectAsStateWithLifecycle()
-    val threadId by customConversationsViewModel.threadId.collectAsStateWithLifecycle()
+    val showModal by secureConversationViewModel.triggerRequested.collectAsStateWithLifecycle()
+    val address by secureConversationViewModel.address.collectAsStateWithLifecycle()
+    val subscriptionId by secureConversationViewModel.subscriptionId.collectAsStateWithLifecycle()
+    val threadId by secureConversationViewModel.threadId.collectAsStateWithLifecycle()
 
     val oobCodes by secureConversationViewModel.oobCodes.collectAsStateWithLifecycle()
     var isVerified by remember { mutableStateOf(false) }
@@ -51,7 +50,7 @@ fun SecureConversationComposable(
                     scType == SecureConversationType.OOB_REQUIRED) &&
                     !isVerified && !manualClose
                 ) {
-                    customConversationsViewModel.setTrigger(true)
+                    secureConversationViewModel.setTrigger(true)
                 }
             }
             displayMode = SecureConversationType
@@ -68,14 +67,14 @@ fun SecureConversationComposable(
             oobCodes = oobCodes,
             isVerified = isVerified,
             dismissCallback = {
-                customConversationsViewModel.setTrigger(false)
+                secureConversationViewModel.setTrigger(false)
                 manualClose = true
             },
             simCardChanger = { sim ->
-                customConversationsViewModel.setConversationSubscriptionId(sim.subscriptionId.toLong())
+                secureConversationViewModel.setConversationSubscriptionId(sim.subscriptionId.toLong())
             },
             onRequestClickedCallback = {
-                customConversationsViewModel.setTrigger(false)
+                secureConversationViewModel.setTrigger(false)
                 secureConversationViewModel.getRequest(
                     context,
                     address
@@ -91,7 +90,7 @@ fun SecureConversationComposable(
                 }
             },
             onAcknowledgeCallback = {
-                customConversationsViewModel.setTrigger(false)
+                secureConversationViewModel.setTrigger(false)
                 secureConversationViewModel.getAcknowledgement(
                     context,
                     address
@@ -125,7 +124,7 @@ fun SecureConversationComposable(
                     true,
                     secureConversation
                 )
-                customConversationsViewModel.setTrigger(false)
+                secureConversationViewModel.setTrigger(false)
             },
             onCancelVerification = {
                 secureConversationViewModel.updateVerification(

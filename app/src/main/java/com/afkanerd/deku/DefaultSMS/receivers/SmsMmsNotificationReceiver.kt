@@ -4,34 +4,28 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
-import android.widget.Toast
-import androidx.datastore.dataStore
-import com.afkanerd.deku.Datastore
-import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils
+import com.afkanerd.deku.DefaultSMS.ui.viewModels.SecureConversationViewModel
 import com.afkanerd.deku.MainActivity
 import com.afkanerd.deku.Forwarder.ui.viewModels.GatewayServerViewModel
 import com.afkanerd.lib_smsmms_android.R
 import com.afkanerd.smswithoutborders_libsmsmms.data.Addresses
-import com.afkanerd.smswithoutborders_libsmsmms.data.DatabaseImpl
-import com.afkanerd.smswithoutborders_libsmsmms.data.SmsManager
 import com.afkanerd.smswithoutborders_libsmsmms.data.entities.Conversations
-import com.afkanerd.smswithoutborders_libsmsmms.extensions.context.NotificationTxType
+import com.afkanerd.smswithoutborders_libsmsmms.extensions.context.IncomingSmsType
 import com.afkanerd.smswithoutborders_libsmsmms.extensions.context.getDatabase
 import com.afkanerd.smswithoutborders_libsmsmms.extensions.context.notify
 import com.afkanerd.smswithoutborders_libsmsmms.extensions.context.sendNotificationBroadcast
 import com.afkanerd.smswithoutborders_libsmsmms.receivers.SmsMmsActionsImpl
 import com.afkanerd.smswithoutborders_libsmsmms.receivers.SmsTextReceivedReceiver
 import com.afkanerd.smswithoutborders_libsmsmms.ui.viewModels.ConversationsViewModel
-import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.jvm.java
 
 class SmsMmsNotificationReceiver: BroadcastReceiver() {
     private val cls = MainActivity::class.java
     private val conversationsViewModel = ConversationsViewModel()
+    private val secureConversationViewModel = SecureConversationViewModel()
 
     override fun onReceive(context: Context?, intent: Intent?) {
         when(intent?.action) {
@@ -50,16 +44,24 @@ class SmsMmsNotificationReceiver: BroadcastReceiver() {
                                     TODO("Implement failure")
                                 }
                                 else -> {
-                                    if (type == NotificationTxType.DATA.name) {
-                                        val datastore = Datastore.getDatastore(context)
-                                        processIncomingData(
+                                    if (type == IncomingSmsType.DATA.name) {
+                                        secureConversationViewModel.processIncomingDataSmsMessage(
                                             context,
+                                            pendingActivity = cls,
                                             conversation,
-                                            datastore,
                                             self
                                         )
                                     } else {
-                                        TODO("Implement decryption here")
+                                        val incoming = secureConversationViewModel.receiveSms(
+                                            context = context,
+                                            address = Addresses.build(context, conversation.sms?.address ?: return@launch),
+                                            msg = conversation.sms?.body ?: return@launch
+                                        )
+
+                                        incoming?.let {
+                                            conversation.sms!!.body = incoming
+                                        }
+
                                         context.notify(
                                             conversation = conversation,
                                             cls = cls,
@@ -94,59 +96,11 @@ class SmsMmsNotificationReceiver: BroadcastReceiver() {
                     ) { conversation ->
                         if(conversation == null) return@sendSms
                         context.sendNotificationBroadcast(
-                            conversation, self=true, type = NotificationTxType.TEXT)
+                            conversation, self=true, type = IncomingSmsType.TEXT)
                     }
                 } catch(e: java.lang.Exception) {
                     e.printStackTrace()
                 }
-            }
-        }
-    }
-
-    private fun processIncomingData(
-        context: Context,
-        conversation: Conversations,
-        datastore: Datastore,
-        isSelf: Boolean = false
-    ) {
-        val data = conversation.sms_data!!
-        val address = Addresses.build(context, conversation.sms!!.address!!)
-
-        if (EncryptionUtils.Handshake.isIncomingRequest(data)) {
-            EncryptionUtils.Handshake.acceptRequest(
-                context = context,
-                address = address,
-                data = data
-            )
-
-            context.notify(
-                conversation = conversation,
-                cls = cls,
-                self = isSelf,
-                title = context.getString(R.string.secure_request),
-                text = context.getString(com.afkanerd.deku.DefaultSMS.R.string.is_requesting_a_secure_conversation_with_you)
-            )
-        } else {
-            EncryptionUtils.Handshake.isAckResponse(
-                context,
-                address,
-                data
-            )?.let { sessionId ->
-                datastore.secureConversationDao()
-                    .fetch(sessionId, address.getFullE164Address)?.let { sc ->
-                        EncryptionUtils.Handshake.acceptAckRequest(
-                            context = context,
-                            response = data,
-                            secureConversation = sc
-                        )
-                        context.notify(
-                            conversation = conversation,
-                            cls = cls,
-                            self = isSelf,
-                            title = context.getString(com.afkanerd.deku.DefaultSMS.R.string.secure_request_accepted),
-                            text = context.getString(com.afkanerd.deku.DefaultSMS.R.string.you_should_send_the_first_message_for_your_contact_to_know_messaging_is_now_secure)
-                        )
-                    }
             }
         }
     }

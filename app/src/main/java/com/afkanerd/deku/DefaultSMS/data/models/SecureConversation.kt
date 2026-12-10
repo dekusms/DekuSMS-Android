@@ -37,6 +37,7 @@ data class SecureConversation(
     var peerPublicKey: ByteArray? = null,
     var sharedSecret: ByteArray? = null,
     var isVerified: Boolean = false,
+    var state: ByteArray? = null,
     val date: Long = System.currentTimeMillis()
 ) : AutoCloseable {
     override fun close() {

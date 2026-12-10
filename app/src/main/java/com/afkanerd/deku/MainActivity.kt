@@ -70,7 +70,6 @@ class MainActivity : AppCompatActivity(){
     private val conversationViewModel: ConversationsViewModel by viewModels()
     private val secureConversationViewModel: SecureConversationViewModel by viewModels()
 
-    private val customConversationViewModel: CustomsConversationsViewModel by viewModels()
     private val gatewayServerViewModel: GatewayServerViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
 
@@ -155,15 +154,14 @@ class MainActivity : AppCompatActivity(){
                                                     )
                                                 },
                                                 onClick = {
-                                                    customConversationViewModel.setTrigger(true)
+                                                    secureConversationViewModel.setTrigger(true)
                                                     it(false)
                                                 }
                                             )
                                         },
-                                        conversationsCustomViewModel = customConversationViewModel,
+                                        conversationsCustomViewModel = secureConversationViewModel,
                                         conversationsCustomComposable = {
                                             SecureConversationComposable(
-                                                customConversationViewModel,
                                                 conversationViewModel,
                                                 secureConversationViewModel
                                             )

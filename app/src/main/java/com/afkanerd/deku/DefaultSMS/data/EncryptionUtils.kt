@@ -1,6 +1,6 @@
 package com.afkanerd.deku.DefaultSMS.data
 
-import android.R.attr.type
+import android.R.id.input
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -40,16 +40,16 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import javax.security.auth.DestroyFailedException
-import kotlin.random.Random
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
 import com.afkanerd.deku.DefaultSMS.data.EncryptionUtils.Handshake.ADDITIONAL_DATA_EPHEMERAL_KEY
+import com.afkanerd.deku.rust.RustyRatchetBridge
+import com.afkanerd.deku.rust.RustyRatchetBridge.decrypt
+import com.afkanerd.deku.rust.RustyRatchetBridge.encrypt
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.collections.component3
 
 class EncryptionUtils {
     init {
@@ -473,49 +473,49 @@ class EncryptionUtils {
 
     private val secureRandom = SecureRandom()
 
-    fun encrypt(
-        key: SecretKey,
-        plaintext: ByteArray,
-        associatedData: ByteArray? = null
-    ): ByteArray {
-        require(key.encoded?.size == 32) { "ChaCha20-Poly1305 requires a 256-bit (32-byte) key" }
-
-        val nonce = ByteArray(NONCE_SIZE_BYTES).also { secureRandom.nextBytes(it) }
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key, IvParameterSpec(nonce))
-
-        associatedData?.let { cipher.updateAAD(it) }
-
-        val ciphertextWithTag = cipher.doFinal(plaintext)
-        return ByteArray(NONCE_SIZE_BYTES + ciphertextWithTag.size).apply {
-            System.arraycopy(nonce, 0, this, 0, NONCE_SIZE_BYTES)
-            System.arraycopy(ciphertextWithTag, 0, this, NONCE_SIZE_BYTES, ciphertextWithTag.size)
-        }
-    }
-
-    fun decrypt(
-        key: SecretKey,
-        payload: ByteArray,
-        associatedData: ByteArray? = null
-    ): ByteArray {
-        require(key.encoded?.size == 32) { "ChaCha20-Poly1305 requires a 256-bit (32-byte) key" }
-        require(payload.size > NONCE_SIZE_BYTES) { "Payload is too short to contain a nonce" }
-
-        val nonce = payload.copyOfRange(0, NONCE_SIZE_BYTES)
-        val ciphertextWithTag = payload.copyOfRange(NONCE_SIZE_BYTES, payload.size)
-
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key, IvParameterSpec(nonce))
-
-        associatedData?.let { cipher.updateAAD(it) }
-
-        return cipher.doFinal(ciphertextWithTag)
-    }
-
-    fun keyFromBytes(rawKey: ByteArray): SecretKey {
-        require(rawKey.size == 32) { "Key must be exactly 32 bytes" }
-        return SecretKeySpec(rawKey, KEY_ALGORITHM)
-    }
+//    fun encrypt(
+//        key: SecretKey,
+//        plaintext: ByteArray,
+//        associatedData: ByteArray? = null
+//    ): ByteArray {
+//        require(key.encoded?.size == 32) { "ChaCha20-Poly1305 requires a 256-bit (32-byte) key" }
+//
+//        val nonce = ByteArray(NONCE_SIZE_BYTES).also { secureRandom.nextBytes(it) }
+//        val cipher = Cipher.getInstance(TRANSFORMATION)
+//        cipher.init(Cipher.ENCRYPT_MODE, key, IvParameterSpec(nonce))
+//
+//        associatedData?.let { cipher.updateAAD(it) }
+//
+//        val ciphertextWithTag = cipher.doFinal(plaintext)
+//        return ByteArray(NONCE_SIZE_BYTES + ciphertextWithTag.size).apply {
+//            System.arraycopy(nonce, 0, this, 0, NONCE_SIZE_BYTES)
+//            System.arraycopy(ciphertextWithTag, 0, this, NONCE_SIZE_BYTES, ciphertextWithTag.size)
+//        }
+//    }
+//
+//    fun decrypt(
+//        key: SecretKey,
+//        payload: ByteArray,
+//        associatedData: ByteArray? = null
+//    ): ByteArray {
+//        require(key.encoded?.size == 32) { "ChaCha20-Poly1305 requires a 256-bit (32-byte) key" }
+//        require(payload.size > NONCE_SIZE_BYTES) { "Payload is too short to contain a nonce" }
+//
+//        val nonce = payload.copyOfRange(0, NONCE_SIZE_BYTES)
+//        val ciphertextWithTag = payload.copyOfRange(NONCE_SIZE_BYTES, payload.size)
+//
+//        val cipher = Cipher.getInstance(TRANSFORMATION)
+//        cipher.init(Cipher.DECRYPT_MODE, key, IvParameterSpec(nonce))
+//
+//        associatedData?.let { cipher.updateAAD(it) }
+//
+//        return cipher.doFinal(ciphertextWithTag)
+//    }
+//
+//    fun keyFromBytes(rawKey: ByteArray): SecretKey {
+//        require(rawKey.size == 32) { "Key must be exactly 32 bytes" }
+//        return SecretKeySpec(rawKey, KEY_ALGORITHM)
+//    }
 
     fun getX25519KeyPairFromRawPrivate(rawPrivateKeyBytes: ByteArray): KeyPair {
         require(rawPrivateKeyBytes.size == 32) { "X25519 raw private key must be 32 bytes" }
@@ -586,6 +586,55 @@ class EncryptionUtils {
             }
         }
 
+    }
+
+    fun ratchetInitAlice(
+        sk: ByteArray,
+        bobPublic: ByteArray
+    ): ByteArray {
+        return RustyRatchetBridge.initAlice(
+            state = RustyRatchetBridge.newState(),
+            sk = sk,
+            bob_dh_public_key = bobPublic
+        )
+    }
+
+
+    fun ratchetInitBob(
+        sk: ByteArray,
+        bobPrivate: ByteArray
+    ): ByteArray {
+        return RustyRatchetBridge.initBob(
+            state = RustyRatchetBridge.newState(),
+            sk = sk,
+            bob_keypair = bobPrivate
+        )
+    }
+
+    fun ratchetEncrypt(
+        state: ByteArray,
+        data: ByteArray,
+        ad: ByteArray
+    ): Array<ByteArray> {
+        return encrypt(
+            state = state,
+            plaintextText = data,
+            ad = ad
+        )
+    }
+
+    fun ratchetDecrypt(
+        state: ByteArray,
+        header: ByteArray,
+        ciphertext: ByteArray,
+        ad: ByteArray
+    ): Array<ByteArray> {
+        return decrypt(
+            state = state,
+            header = header,
+            ciphertext = ciphertext,
+            ad = ad
+        )
     }
 
 }
