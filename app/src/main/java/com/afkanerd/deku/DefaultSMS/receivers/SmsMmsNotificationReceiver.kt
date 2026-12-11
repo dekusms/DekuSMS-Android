@@ -59,7 +59,9 @@ class SmsMmsNotificationReceiver: BroadcastReceiver() {
                                         )
 
                                         incoming?.let {
-                                            conversation.sms!!.body = incoming
+                                            database.conversationsDao()?.update(
+                                                conversation.copy(sms = conversation.sms!!.copy(body = incoming))
+                                            )
                                         }
 
                                         context.notify(

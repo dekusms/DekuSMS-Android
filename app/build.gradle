@@ -102,11 +102,11 @@ android {
 
     buildTypes {
         debug {
-//            minifyEnabled false
-//            minifyEnabled true
-//            shrinkResources true
-//            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-//            testProguardFiles 'proguard-rules.pro'
+            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            testProguardFiles 'proguard-rules.pro'
         }
         release {
             minifyEnabled true
